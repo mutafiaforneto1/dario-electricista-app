@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f141b">
+<title>Darío Electricista</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+<style>
+:root{--bg:#0f141b;--card:#1a2230;--card2:#141b27;--line:#2b3a4f;--input:#0f1722;--txt:#eef2f7;--mut:#94a3b8;--acc:#fbbf24;--acc-d:#111827;--grn:#22c55e;--blu:#38bdf8;--vio:#a78bfa;--red:#f87171;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:40px}
+header{position:sticky;top:0;z-index:30;background:#0f141bf2;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:760px;margin:0 auto;padding:12px 14px 6px}
+h1{font-size:21px;margin:0}.hwrap p{margin:2px 0 8px;color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;max-width:760px;margin:0 auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:8px 13px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:var(--acc-d);border-color:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:14px}
+.view{display:none}.view.on{display:block}
+h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:14px 0 8px}
+p.sub{color:var(--mut);font-size:13px;margin:0 0 12px;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h4{margin:0 0 6px;font-size:16px}.card .meta{color:var(--mut);font-size:13px;line-height:1.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.row .btn,.row .sbtn{flex:0 0 auto}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+@media(max-width:480px){.grid3{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:17px!important}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--acc)}
+.stat span{font-size:11.5px;color:var(--mut)}
+input,select,textarea{width:100%;background:var(--input);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px 12px;font-size:15px;margin:0 0 9px;font-family:inherit}
+textarea{min-height:74px;resize:vertical;line-height:1.45}
+label.flabel{display:block;font-size:12.5px;color:var(--mut);margin:0 0 4px;font-weight:600}
+.btn{background:var(--acc);color:var(--acc-d);border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:15px;cursor:pointer}
+.btn.wa{background:var(--grn)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.danger{background:transparent;border:1px solid #7f2d2d;color:var(--red)}
+.btn.big{width:100%;font-size:16px;padding:14px}
+.sbtn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.sbtn.on{background:var(--acc);color:var(--acc-d);border-color:var(--acc)}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800}
+.b-nuevo{background:#0c4a6e;color:#7dd3fc}.b-presu{background:#4c1d95;color:#ddd6fe}.b-aprob{background:#14532d;color:#86efac}.b-obra{background:#713f12;color:#fde68a}.b-term{background:#334155;color:#cbd5e1}.b-cobr{background:#14532d;color:#4ade80}.b-envi{background:#1e3a5f;color:#93c5fd}.b-borr{background:#334155;color:#cbd5e1}.b-rech{background:#7f1d1d;color:#fecaca}
+details.formbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+details.formbox summary{font-weight:800;cursor:pointer;font-size:15px}
+details.formbox[open] summary{margin-bottom:12px}
+.listrow{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:9px}
+.listrow .grow{flex:1;min-width:0}.listrow .t{font-weight:700}.listrow .m{color:var(--mut);font-size:13px;line-height:1.45}
+.chk{width:26px;height:26px;flex:0 0 auto;border-radius:50%;border:2px solid var(--line);background:var(--input);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:transparent}
+.chk.done{background:var(--grn);border-color:var(--grn);color:#052e16}
+.done-t{text-decoration:line-through;color:var(--mut)}
+.iconbtn{background:none;border:0;color:var(--red);font-size:18px;cursor:pointer;padding:6px;flex:0 0 auto}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead b{font-size:16px;text-transform:capitalize}
+.caldow,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.caldow div{text-align:center;color:var(--mut);font-size:12px;font-weight:700;padding:4px 0}
+.cell{min-height:52px;border-radius:10px;border:1px solid transparent;background:var(--card2);color:var(--txt);cursor:pointer;font-size:14px;padding:5px 2px;font-family:inherit}
+.cell.blank{background:transparent;cursor:default}
+.cell.today{border-color:var(--acc)}
+.cell.sel{background:var(--acc);color:var(--acc-d);font-weight:800}
+.dots{display:block;font-size:9px;letter-spacing:1px;line-height:1;margin-top:4px}
+.cell.sel .dots{color:var(--acc-d)}
+.itemrow{display:grid;grid-template-columns:1fr 64px 96px 32px;gap:6px;align-items:start}
+.itemrow input{margin-bottom:6px;padding:9px 10px;font-size:14px}
+.itemrow .iconbtn{padding:9px 2px}
+.totalprev{font-weight:900;font-size:17px;color:var(--acc);margin:4px 0 10px}
+.saldo{font-weight:800}.saldo0{color:var(--grn)}.saldoD{color:#fca5a5}
+.tagchip{background:#1e293b;color:#7dd3fc}
+.md{line-height:1.6;font-size:15px}.md h3,.md h4{margin:12px 0 6px;color:var(--acc)}
+.md .li{margin-left:6px}.md a{color:var(--blu)}
+pre.wa{white-space:pre-wrap;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.5;font-family:inherit}
+.banner{background:#3a2a05;border:1px solid #92400e;border-radius:var(--r);padding:12px 14px;margin-bottom:12px;font-size:14px}
+.banner button{margin-top:8px}
+.guide li{line-height:1.55;margin-bottom:7px}
+.modal{position:fixed;inset:0;background:#000c;display:none;z-index:50;padding:16px;overflow:auto}
+.modal.on{display:block}
+.modal .box{max-width:640px;margin:8vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.search{margin-bottom:10px}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:20px;text-align:center;color:var(--mut);font-size:14px;line-height:1.5}
+small.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <h1 id="app-titulo">⚡ Darío Electricista</h1>
+    <p id="fecha-hoy"></p>
+  </div>
+  <nav id="tabs">
+    <button class="tab on" data-v="hoy" onclick="go('hoy')">Hoy</button>
+    <button class="tab" data-v="agenda" onclick="go('agenda')">Agenda</button>
+    <button class="tab" data-v="trabajos" onclick="go('trabajos')">Trabajos</button>
+    <button class="tab" data-v="presupuestos" onclick="go('presupuestos')">Presupuestos</button>
+    <button class="tab" data-v="cobros" onclick="go('cobros')">Cobros</button>
+    <button class="tab" data-v="materiales" onclick="go('materiales')">Materiales</button>
+    <button class="tab" data-v="notas" onclick="go('notas')">Notas</button>
+    <button class="tab" data-v="ajustes" onclick="go('ajustes')">⚙️ Ajustes</button>
+    <button class="tab" data-v="guia" onclick="go('guia')">Guía</button>
+  </nav>
+</header>
+<main>
+
+<div id="demo-banner" class="banner" style="display:none">
+  📌 Tenés <b>datos de ejemplo</b> para probar la app. Borralos cuando quieras, no se mezclan con tus datos reales guardados.
+  <br><button class="btn ghost" onclick="borrarEjemplos()">Borrar ejemplos</button>
+</div>
+
+<!-- HOY -->
+<section class="view on" id="view-hoy">
+  <div class="grid3">
+    <div class="stat"><b id="st-trabajos">0</b><span>Trabajos hoy</span></div>
+    <div class="stat"><b id="st-cobrar">$0</b><span>A cobrar</span></div>
+    <div class="stat"><b id="st-tareas">0</b><span>Tareas pendientes</span></div>
+  </div>
+  <button class="btn wa big" onclick="go('trabajos');setTimeout(function(){document.getElementById('wa-txt').focus()},80)">💬 Nuevo trabajo desde WhatsApp</button>
+  <div id="crono-banner" class="banner" style="display:none;margin-top:12px">⏱ <span id="crono-banner-txt"></span><br><button class="btn" onclick="detenerCronoActual()">Detener cronómetro</button></div>
+  <h3>Hoy en agenda</h3>
+  <div id="hoy-lista"></div>
+  <div class="card">
+    <div class="row"><div style="flex:1"><b>🎯 Foco</b> <span id="pomo-label" class="mut">25 min de trabajo</span><div id="pomo-time" style="font-size:32px;font-weight:900;color:var(--acc)">25:00</div></div></div>
+    <div class="row"><button class="btn" onclick="iniciarPomo(DB.focoMin||25,'Foco')">Foco <span id="btn-foco-txt">25</span></button><button class="btn ghost" onclick="iniciarPomo(DB.descansoMin||5,'Descanso')">Descanso <span id="btn-descanso-txt">5</span></button><button class="btn ghost" onclick="detenerPomo()">Detener</button></div>
+    <small class="mut">Bloques cortos de trabajo con descanso, como Super Productivity.</small>
+  </div>
+  <div class="card">
+    <h4 style="margin:0 0 6px">📅 Google Calendar</h4>
+    <div id="gcal-lista" class="meta">Cargando…</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" onclick="renderGCal()">Actualizar</button><button class="btn ghost" id="gcal-btn-permiso" onclick="pedirPermisoGCal()">Conectar calendario</button></div>
+    <small class="mut">Los eventos creados desde acá aparecen en tu Google Calendar y se sincronizan solos.</small>
+  </div>
+  <div class="card">
+    <h4 style="margin:0 0 6px">🧹 Revisión rápida</h4>
+    <div id="revision-hoy" class="meta">—</div>
+  </div>
+  <h3>Tareas rápidas</h3>
+  <div class="row"><input id="tarea-rapida" placeholder="Ej.: Comprar cable 2,5 mm @mañana 15:30 ~1h @compras #urgente +CasaPoblet" onkeydown="if(event.key==='Enter')agregarTareaRapida()"><button class="btn" onclick="agregarTareaRapida()">Agregar</button></div>
+  <small class="mut">Trucos: <b>@mañana</b> / <b>@lunes</b> / <b>15/12</b> = fecha · <b>15:30</b> = hora y recordatorio · <b>~2h</b> = estimación · <b>@obra</b> = contexto · <b>#urgente</b> = etiqueta · <b>+CasaPoblet</b> = proyecto</small>
+  <h3>Últimos trabajos</h3>
+  <div id="hoy-trabajos"></div>
+</section>
+
+<!-- AGENDA -->
+<section class="view" id="view-agenda">
+  <h2>Agenda</h2>
+  <p class="sub">Calendario estilo Google: tocá un día para ver y cargar trabajos y tareas de esa fecha.</p>
+  <div class="card">
+    <div class="calhead"><button class="sbtn" onclick="cambiarMes(-1)">‹</button><b id="cal-title"></b><button class="sbtn" onclick="cambiarMes(1)">›</button></div>
+    <div class="caldow"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div>
+    <div class="calgrid" id="cal-grid"></div>
+  </div>
+  <h3 id="dia-titulo">Día seleccionado</h3>
+  <div id="dia-lista"></div>
+  <details class="formbox"><summary>＋ Trabajo ese día</summary>
+    <input id="a-titulo" placeholder="Título del trabajo">
+    <div class="row"><input id="a-cliente" placeholder="Cliente"><input id="a-tel" placeholder="Teléfono (opcional)"></div>
+    <input id="a-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
+    <button class="btn" onclick="crearTrabajoDia()">Guardar trabajo</button>
+  </details>
+  <details class="formbox"><summary>＋ Tarea ese día</summary>
+    <input id="a-tarea" placeholder="Ej.: Pasar a presupuestar a lo de Gómez @compras ~30m">
+    <input id="a-hora" type="datetime-local">
+    <div class="row"><input id="a-est" type="number" min="0" placeholder="Estimación (min)"><select id="a-repeat" style="margin-bottom:9px"><option value="">No se repite</option><option value="semanal">Semanal</option><option value="mensual">Mensual</option></select></div>
+    <button class="btn" onclick="crearTareaDia()">Guardar tarea</button>
+  </details>
+  <h3>Todas las tareas</h3>
+  <div class="row" id="filtros-contexto" style="margin-bottom:10px"></div>
+  <div id="tareas-lista"></div>
+</section>
+
+<!-- TRABAJOS -->
+<section class="view" id="view-trabajos">
+  <h2>Trabajos</h2>
+  <p class="sub">Todos tus trabajos entran por WhatsApp: pegá el mensaje del cliente (o compartilo a esta app desde WhatsApp) y se crea el trabajo solo.</p>
+  <details class="formbox" id="wa-box" open><summary>💬 Cargar desde WhatsApp</summary>
+    <label class="flabel">Mensaje del cliente (pegá todo el texto)</label>
+    <textarea id="wa-txt" placeholder="Pegá acá el mensaje de WhatsApp… ej.:&#10;Hola Darío, necesito cambiar el tablero de casa. ¿Cuándo podés venir? Soy Ana, 221 555-1234"></textarea>
+    <button class="btn ghost" onclick="parseWhatsApp()">Leer mensaje pegado</button>
+    <div style="height:10px"></div>
+    <input id="t-cliente" placeholder="Cliente">
+    <input id="t-titulo" placeholder="Título del trabajo">
+    <input id="t-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
+    <div class="row"><input id="t-tel" placeholder="Teléfono"><input id="t-fecha" type="date"></div>
+    <textarea id="t-nota" placeholder="Notas del mensaje…"></textarea>
+    <button class="btn wa big" onclick="crearTrabajoWA()">Crear trabajo</button>
+  </details>
+  <details class="formbox"><summary>＋ Trabajo manual</summary>
+    <input id="m-titulo" placeholder="Título del trabajo">
+    <div class="row"><input id="m-cliente" placeholder="Cliente"><input id="m-tel" placeholder="Teléfono"></div>
+    <input id="m-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
+    <input id="m-fecha" type="date">
+    <textarea id="m-nota" placeholder="Notas…"></textarea>
+    <button class="btn" onclick="crearTrabajoManual()">Guardar trabajo</button>
+  </details>
+  <div class="row" id="filtros-trabajo" style="margin-bottom:8px"></div>
+  <select id="filtro-proyecto" onchange="filtroProy=this.value;renderTrabajos()" style="margin-bottom:12px"></select>
+  <div id="trabajos-lista"></div>
+</section>
+
+<!-- PRESUPUESTOS -->
+<section class="view" id="view-presupuestos">
+  <h2>Presupuestos</h2>
+  <p class="sub">Armá el presupuesto, generá el texto prolijo y envialo por WhatsApp en un toque.</p>
+  <details class="formbox" open><summary>＋ Nuevo presupuesto</summary>
+    <label class="flabel">Trabajo (opcional, trae cliente y teléfono)</label>
+    <select id="p-trabajo" onchange="presuTrabajoCambio()"><option value="">— Cliente libre —</option></select>
+    <div class="row"><input id="p-cliente" placeholder="Cliente"><input id="p-tel" placeholder="Teléfono"></div>
+    <label class="flabel">Ítems (descripción · cantidad · precio)</label>
+    <div id="p-items"></div>
+    <button class="btn ghost" onclick="addItemRow('','1','')">＋ Agregar ítem</button>
+    <div style="height:8px"></div>
+    <div class="row"><input id="p-tarifa" type="number" min="0" placeholder="Tu hora $ (se guarda sola)" onchange="guardarTarifa(this.value)"><button class="btn ghost" onclick="cargarHorasEnPresu()">⏱ Horas del trabajo</button></div>
+    <div class="row"><input id="p-mano" type="number" min="0" placeholder="Mano de obra $" oninput="calcPre()"><input id="p-validez" type="number" min="1" value="15" placeholder="Validez días"></div>
+    <div class="totalprev" id="p-total">Total: $0</div>
+    <button class="btn big" onclick="crearPresupuesto()">Crear presupuesto</button>
+  </details>
+  <div id="presupuestos-lista"></div>
+</section>
+
+<!-- COBROS -->
+<section class="view" id="view-cobros">
+  <h2>Cobros</h2>
+  <div class="grid3">
+    <div class="stat"><b id="cb-presup">$0</b><span>Presupuestado</span></div>
+    <div class="stat"><b id="cb-cobrado">$0</b><span>Cobrado</span></div>
+    <div class="stat"><b id="cb-saldo">$0</b><span>A cobrar</span></div>
+  </div>
+  <div id="cobros-lista"></div>
+  <h3>⏱ Horas trabajadas</h3>
+  <div id="horas-lista"></div>
+  <h3>Historial de pagos</h3>
+  <div id="pagos-lista"></div>
+</section>
+
+<!-- MATERIALES -->
+<section class="view" id="view-materiales">
+  <h2>Materiales</h2>
+  <p class="sub">Lista de compras con precios de referencia. Tachá lo que ya compraste.</p>
+  <details class="formbox" open><summary>＋ Agregar material</summary>
+    <input id="mat-nombre" placeholder="Ej.: Cable 2,5 mm × 100 m">
+    <div class="row"><input id="mat-cant" type="number" min="0" step="any" placeholder="Cantidad"><input id="mat-precio" type="number" min="0" placeholder="Precio $"></div>
+    <input id="mat-prov" placeholder="Proveedor / lugar (opcional)">
+    <button class="btn" onclick="crearMaterial()">Agregar a la lista</button>
+  </details>
+  <div class="stat" style="margin-bottom:12px"><b id="mat-total">$0</b><span>Total estimado por comprar</span></div>
+  <div id="materiales-lista"></div>
+</section>
+
+<!-- NOTAS -->
+<section class="view" id="view-notas">
+  <h2>Notas</h2>
+  <p class="sub">Estilo Obsidian: notas tuyas en texto plano, con <b>#etiquetas</b> y enlaces <b>[[entre corchetes]]</b>. Quedan guardadas en tu teléfono.</p>
+  <input class="search" id="nota-buscar" placeholder="Buscar nota o #etiqueta…" oninput="renderNotas()">
+  <div id="notas-lista"></div>
+  <h3 id="nota-editor-titulo">Nueva nota</h3>
+  <input id="nota-titulo" placeholder="Título de la nota">
+  <textarea id="nota-cuerpo" style="min-height:150px" placeholder="Escribí acá…&#10;# Título adentro&#10;- item de lista&#10;**negrita** · [[otra nota]] · #etiqueta"></textarea>
+  <div class="row">
+    <button class="btn" onclick="guardarNota()">Guardar</button>
+    <button class="btn ghost" onclick="previsualizarNota()">Leer</button>
+    <button class="btn ghost" onclick="nuevaNota()">Nueva</button>
+  </div>
+  <div id="nota-preview" class="card md" style="display:none"></div>
+</section>
+
+<!-- AJUSTES -->
+<section class="view" id="view-ajustes">
+  <h2>⚙️ Ajustes</h2>
+  <p class="sub">Todo en un solo lugar: sincronización con Google, recordatorios, tu negocio, foco y respaldo. Si algo no anda, acá se ve el diagnóstico.</p>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">📅 Google Calendar — sincronización</h4>
+    <div id="aj-cal-estado" class="meta">Cargando diagnóstico…</div>
+    <div style="height:10px"></div>
+    <label class="flabel">¿En qué calendario se crean los eventos? (elegí el de tu cuenta de Google)</label>
+    <div id="aj-calendarios"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" onclick="pedirPermisoGCal()">Dar permiso de Calendario</button>
+      <button class="btn ghost" onclick="renderAjustes()">Actualizar diagnóstico</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" onclick="probarCalendario()">🧪 Crear evento de prueba</button>
+      <button class="btn ghost" onclick="abrirSincronizacion()">Sincronización de Google</button>
+    </div>
+    <div id="aj-cal-resultado" class="meta" style="margin-top:8px"></div>
+    <small class="mut">Si el evento de prueba aparece en calendar.google.com, todo sincroniza. Si queda solo en el teléfono, casi siempre es porque está elegido un calendario <b>local</b> (del dispositivo) en vez del de Google, o la cuenta tiene apagada la sincronización de calendario.</small>
+  </div>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">⏰ Recordatorios y notificaciones</h4>
+    <div id="aj-notif-estado" class="meta">Cargando…</div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" onclick="pedirPermisoNotif()">Permitir notificaciones</button>
+      <button class="btn ghost" onclick="abrirAjustesApp()">Ajustes de la app</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" onclick="abrirBateria()">Batería: sin restricción</button>
+      <button class="btn ghost" onclick="abrirAlarmasExactas()">Alarmas exactas</button>
+    </div>
+    <small class="mut">Muchos teléfonos ahorran batería y retrasan los avisos (o no los muestran). Estas opciones dejan a esta app fuera de ese ahorro.</small>
+  </div>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">⚡ Tu negocio</h4>
+    <label class="flabel">Nombre que aparece en los presupuestos</label>
+    <input id="aj-negocio" onchange="guardarNegocio(this.value)">
+    <label class="flabel">Precio de tu hora ($)</label>
+    <input id="aj-tarifa" type="number" min="0" onchange="guardarTarifaAjustes(this.value)">
+    <small class="mut">Se usa para convertir las horas del cronómetro en mano de obra en los presupuestos.</small>
+  </div>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">🎯 Foco (Pomodoro)</h4>
+    <div class="row">
+      <div><label class="flabel">Minutos de foco</label><select id="aj-foco" onchange="guardarFoco()"><option>15</option><option>25</option><option>40</option><option>50</option></select></div>
+      <div><label class="flabel">Minutos de descanso</label><select id="aj-descanso" onchange="guardarFoco()"><option>5</option><option>10</option><option>15</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">💾 Respaldo de datos</h4>
+    <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto acá e importá.</p>
+    <button class="btn ghost" onclick="exportarDatos()" style="margin-bottom:10px">Exportar respaldo</button>
+    <textarea id="backup-txt-ajustes" placeholder="Pegá acá el texto de un respaldo…"></textarea>
+    <button class="btn ghost" onclick="importarDatosDesde('backup-txt-ajustes')">Importar respaldo</button>
+  </div>
+
+  <div class="card">
+    <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
+    <div class="meta">Darío Electricista <b>v1.2</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
+      <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
+    </div>
+  </div>
+</section>
+
+<!-- GUIA -->
+<section class="view" id="view-guia">
+  <h2>Guía rápida</h2>
+  <div class="card guide">
+    <h4>💬 Tus trabajos entran por WhatsApp</h4>
+    <ol>
+      <li>En WhatsApp, mantené apretado el mensaje del cliente y tocá <b>Compartir</b> → elegí <b>Darío Electricista</b>.</li>
+      <li>La app abre el trabajo ya cargado: revisá cliente, teléfono y fecha, y tocá <b>Crear trabajo</b>. También podés pegar el texto a mano en la pestaña Trabajos.</li>
+      <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
+    </ol>
+    <h4>📋 Presupuestar y cobrar</h4>
+    <ol>
+      <li>En <b>Presupuestos</b> cargá ítems y mano de obra. Se arma solo el texto para enviar.</li>
+      <li>Tocá <b>Enviar por WhatsApp</b> o <b>Ver texto</b> para copiarlo.</li>
+      <li>Cuando acepta, marcá el presupuesto como <b>Aprobado</b>. En <b>Cobros</b> registrás cada pago (parcial o total) y ves cuánto falta.</li>
+    </ol>
+    <h4>📅 Agenda y tareas</h4>
+    <ol>
+      <li>El calendario muestra tus días con trabajo. Tocá un día para cargar tareas puntuales.</li>
+      <li>En <b>Hoy</b> tenés el resumen: trabajos del día, a cobrar y tareas pendientes.</li>
+    </ol>
+    <h4>📅 Google Calendar y recordatorios</h4>
+    <ol>
+      <li>En <b>Hoy → Google Calendar</b>, tocá <b>Conectar calendario</b> y aceptá el permiso. Tus próximos eventos de Google aparecen ahí.</li>
+      <li>Desde un trabajo o tarea, el botón <b>📅 Google</b> lo agrega a tu Google Calendar (con aviso 15 min antes) y se sincroniza solo con tu cuenta.</li>
+      <li>El botón <b>⏰</b> de una tarea pone un recordatorio con aviso en el teléfono a la hora elegida — estilo Google Tasks. Si la tarea se repite (semanal/mensual), cada vez que la tachás nace la próxima.</li>
+    </ol>
+    <h4>⚡ Captura rápida (Super Productivity + MindWTR)</h4>
+    <ol>
+      <li>Escribí la tarea con trucos: <b>@mañana</b>, <b>@lunes</b>, <b>15/12</b> (fecha) · <b>15:30</b> (hora) · <b>~2h</b> (estimación) · <b>@obra</b>, <b>@compras</b> (contextos) · <b>#urgente</b> (etiqueta) · <b>+CasaPoblet</b> (proyecto).</li>
+      <li>Abajo de cada tarea podés agregar <b>subtareas</b> con Enter.</li>
+      <li>La tarjeta <b>Revisión rápida</b> en Hoy te muestra bandeja de entrada, vencidas y si el día está sobrecargado de horas estimadas.</li>
+    </ol>
+    <h4>🎯 Foco y horas trabajadas</h4>
+    <ol>
+      <li><b>Foco 25 / Descanso 5</b> en Hoy: bloques cortos con aviso al terminar.</li>
+      <li>En cada trabajo, <b>▶ Cronómetro</b> registra tus horas en obra. Quedan en el trabajo y en <b>Cobros → Horas trabajadas</b>.</li>
+      <li>En Presupuestos cargá tu <b>precio por hora</b> una vez: el botón <b>⏱ Horas del trabajo</b> calcula la mano de obra sola.</li>
+    </ol>
+    <h4>📝 Notas estilo Obsidian</h4>
+    <ol>
+      <li>Guardá notas de obra, clientes, proveedores: <b>#etiquetas</b> para encontrarlas y <b>[[enlaces]]</b> entre notas.</li>
+      <li>Todo queda en este teléfono, sin cuentas ni suscripciones.</li>
+    </ol>
+  </div>
+  <h3>Respaldo de tus datos</h3>
+  <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto e importá.</p>
+  <div class="row" style="margin-bottom:10px">
+    <button class="btn ghost" onclick="exportarDatos()">Exportar respaldo</button>
+    <button class="btn ghost" onclick="importarDatos()">Importar respaldo</button>
+  </div>
+  <textarea id="backup-txt" placeholder="Acá aparece tu respaldo exportado. Pegá uno e importá para restaurarlo."></textarea>
+  <h3>Zona de cuidado</h3>
+  <div class="row">
+    <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
+    <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
+  </div>
+</section>
+
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modal-titulo" style="margin-top:0">Texto</h3>
+    <pre class="wa" id="modal-texto"></pre>
+    <div class="row">
+      <button class="btn" onclick="copiarModal()">Copiar</button>
+      <button class="btn wa" id="modal-wa" style="display:none">Enviar por WhatsApp</button>
+      <button class="btn ghost" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+<div id="toast" style="position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--acc);color:var(--acc-d);font-weight:800;padding:11px 18px;border-radius:999px;display:none;z-index:60;font-size:14px;max-width:92vw;text-align:center"></div>
+
+<script>
+var KEY='dario_electricista_v1';
+var DB=null, selDia=null, calCursor=null, filtroTrab='Todos', filtroProy='Todos', filtroCtx='Todos', notaEditId=null, modalTel='';
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function isoOf(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd}
+function hoyISO(){return isoOf(new Date())}
+function $(id){return document.getElementById(id)}
+function fmt(n){n=Math.round(Number(n)||0);return '$ '+n.toLocaleString('es-AR')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function telWa(t){var d=String(t||'').replace(/\D/g,'');if(!d)return '';if(d.length===10)d='549'+d;else if(d.length===11&&d.charAt(0)==='0')d='549'+d.slice(1);if(d.indexOf('54')!==0)d='54'+d;return d}
+function fechaEs(iso){if(!iso)return 'sin fecha';var p=String(iso).split('-');if(p.length!==3)return iso;var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];return p[2]+' '+meses[parseInt(p[1],10)-1]+' '+p[0]}
+function toast(msg){var t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2800)}
+function go(v){
+  var vs=document.getElementsByClassName('view');for(var i=0;i<vs.length;i++)vs[i].classList.remove('on');
+  $('view-'+v).classList.add('on');
+  var ts=document.getElementsByClassName('tab');for(var j=0;j<ts.length;j++){if(ts[j].getAttribute('data-v')===v)ts[j].classList.add('on');else ts[j].classList.remove('on')}
+  window.scrollTo(0,0);
+}
+/* ---------- Datos ---------- */
+function seed(){
+  var h=hoyISO(),d=new Date();d.setDate(d.getDate()+1);var man=isoOf(d);
+  return {
+    trabajos:[
+      {id:uid(),titulo:'EJEMPLO — Instalar 2 tomacorrientes y revisar térmica',cliente:'María Ejemplo',tel:'221 555-0001',fecha:h,estado:'Nuevo',origen:'WhatsApp',nota:'Mensaje de ejemplo: “Hola Darío, necesito dos tomas en el living.”',demo:true},
+      {id:uid(),titulo:'EJEMPLO — Cambiar tablero principal',cliente:'Juan Ejemplo',tel:'221 555-0002',fecha:man,estado:'Presupuestado',origen:'WhatsApp',nota:'Tablero con térmicas nuevas.',demo:true}
+    ],
+    tareas:[
+      {id:uid(),texto:'EJEMPLO — Comprar cable 2,5 mm',fecha:h,hecha:false,demo:true},
+      {id:uid(),texto:'EJEMPLO — Llamar a María para confirmar horario',fecha:h,hecha:false,demo:true}
+    ],
+    presupuestos:[
+      {id:'presu-ejemplo',trabajoId:'',cliente:'María Ejemplo',tel:'221 555-0001',items:[{desc:'Tomacorriente doble con caja',cant:2,precio:6500},{desc:'Cable 2,5 mm (metro)',cant:20,precio:900}],mano:28000,validez:15,estado:'Aprobado',fecha:h,demo:true}
+    ],
+    pagos:[{id:uid(),presupuestoId:'presu-ejemplo',monto:20000,metodo:'Efectivo',nota:'Anticipo de ejemplo',fecha:h,demo:true}],
+    materiales:[{id:uid(),nombre:'EJEMPLO — Cable 2,5 mm × 100 m',cant:1,precio:48000,prov:'Casa de electricidad',comprado:false,demo:true}],
+    notas:[{id:uid(),titulo:'Bienvenida',cuerpo:'# Bienvenida a tus notas\n\nGuardá acá lo de cada obra, proveedores y clientes.\n\n- Usá **#etiquetas** para encontrar rápido\n- Enlazá notas con [[enlaces]]\n- Ejemplo: #proveedores #tableros\n\nTocá **Leer** para ver el formato.',demo:true}]
+  };
+}
+function save(){
+  var s=JSON.stringify(DB);
+  try{localStorage.setItem(KEY,s)}catch(e){}
+  try{if(window.AndroidBridge)AndroidBridge.saveData(s)}catch(e){}
+}
+function load(){
+  var s='';
+  try{if(window.AndroidBridge)s=AndroidBridge.loadData()}catch(e){}
+  if(!s){try{s=localStorage.getItem(KEY)}catch(e){}}
+  if(s){try{DB=JSON.parse(s);if(DB&&DB.trabajos){['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});if(DB.tarifaHora===undefined)DB.tarifaHora=0;if(!DB.negocio)DB.negocio='Darío Electricista';if(!DB.focoMin)DB.focoMin=25;if(!DB.descansoMin)DB.descansoMin=5;if(DB.ajusteCalendarioId===undefined)DB.ajusteCalendarioId=0;return}}catch(e){}}
+  DB=seed();save();
+}
+function saldoPresu(p){var pag=0;DB.pagos.forEach(function(x){if(x.presupuestoId===p.id)pag+=Number(x.monto)||0});return Math.max(0,totalPresu(p)-pag)}
+function pagadoPresu(p){return totalPresu(p)-saldoPresu(p)}
+function totalPresu(p){var t=Number(p.mano)||0;(p.items||[]).forEach(function(i){t+=(Number(i.cant)||0)*(Number(i.precio)||0)});return t}
+function badgeEstado(e){var m={'Nuevo':'b-nuevo','Presupuestado':'b-presu','Enviado':'b-envi','Aprobado':'b-aprob','En obra':'b-obra','Terminado':'b-term','Cobrado':'b-cobr','Borrador':'b-borr','Rechazado':'b-rech'};return '<span class="badge '+(m[e]||'b-borr')+'">'+esc(e)+'</span>'}
+function hayEjemplos(){var hay=false;['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.demo)hay=true})});return hay}
+function renderDemo(){$('demo-banner').style.display=hayEjemplos()?'block':'none'}
+function borrarEjemplos(){
+  if(!hayEjemplos()){toast('No quedan datos de ejemplo');return}
+  var ids={};DB.presupuestos.forEach(function(p){if(p.demo)ids[p.id]=1});
+  DB.trabajos=DB.trabajos.filter(function(x){return !x.demo});
+  DB.tareas=DB.tareas.filter(function(x){return !x.demo});
+  DB.presupuestos=DB.presupuestos.filter(function(x){return !x.demo});
+  DB.pagos=DB.pagos.filter(function(x){return !x.demo&&!ids[x.presupuestoId]});
+  DB.materiales=DB.materiales.filter(function(x){return !x.demo});
+  DB.notas=DB.notas.filter(function(x){return !x.demo});
+  save();renderAll();toast('Datos de ejemplo borrados');
+}
+function borrarTodo(){
+  if(!confirm('¿Seguro? Se borran TODOS tus trabajos, presupuestos, cobros, materiales y notas.'))return;
+  DB={trabajos:[],tareas:[],presupuestos:[],pagos:[],materiales:[],notas:[]};save();renderAll();toast('Todo borrado. Empezá cargando tu primer trabajo 💬');
+}
+/* ---------- Hoy ---------- */
+function renderHoy(){
+  var h=hoyISO();
+  var th=DB.trabajos.filter(function(t){return t.fecha===h&&t.estado!=='Terminado'&&t.estado!=='Cobrado'});
+  $('st-trabajos').textContent=th.length;
+  $('st-tareas').textContent=DB.tareas.filter(function(t){return !t.hecha}).length;
+  var sc=0;DB.presupuestos.forEach(function(p){if(p.estado==='Aprobado'||p.estado==='Enviado')sc+=saldoPresu(p)});
+  $('st-cobrar').textContent=fmt(sc);
+  var html='';
+  th.forEach(function(t){html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+fechaEs(t.fecha)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
+  DB.tareas.filter(function(t){return !t.hecha&&(t.fecha===h||!t.fecha)}).forEach(function(t){html+=tareaHTML(t,false)});
+  $('hoy-lista').innerHTML=html||'<div class="empty">Nada para hoy 🎉<br>Podés cargar un trabajo desde WhatsApp abajo.</div>';
+  var ult=DB.trabajos.slice(0,3),h2='';
+  ult.forEach(function(t){h2+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+fechaEs(t.fecha)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
+  $('hoy-trabajos').innerHTML=h2||'<div class="empty">Todavía no hay trabajos cargados.</div>';
+}
+/* ---------- Tareas ---------- */
+function metaTarea(t){
+  var p=[t.fecha?fechaEs(t.fecha)+(t.hora?' '+t.hora:''):'sin fecha'];
+  if(t.remindAt)p.push('⏰ '+horaDeMs(t.remindAt));
+  if(Number(t.estMin)>0)p.push('⌛ ~'+fmtDurMin(t.estMin));
+  if(t.repeat)p.push('🔁 '+t.repeat);
+  (t.contextos||[]).forEach(function(c){p.push('@'+c)});
+  (t.tags||[]).forEach(function(c){p.push('#'+c)});
+  if(t.proyecto)p.push('+'+t.proyecto);
+  return p.join(' · ');
+}
+function horaDeMs(ms){var d=new Date(ms);var h=d.getHours(),m=d.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function tareaHTML(t,full){
+  full=(full!==false);
+  var btns='';
+  if(full){
+    btns+='<button class="sbtn" title="Recordatorio" onclick="toggleRecordatorio(\''+t.id+'\')">'+(t.remindAt?'⏰ Sí':'⏰')+'</button>';
+    btns+='<button class="sbtn" title="Agregar a Google Calendar" onclick="addTareaAGCal(\''+t.id+'\')">📅</button>';
+  }
+  btns+='<button class="iconbtn" onclick="borrarTarea(\''+t.id+'\')">🗑</button>';
+  var h='<div class="listrow"><div class="chk '+(t.hecha?'done':'')+'" onclick="toggleTarea(\''+t.id+'\')">✓</div><div class="grow"><div class="t '+(t.hecha?'done-t':'')+'">'+esc(t.texto)+'</div><div class="m">'+esc(metaTarea(t))+'</div></div>'+btns+'</div>';
+  if(full){
+    (t.subtareas||[]).forEach(function(s,i){
+      h+='<div class="listrow" style="margin-left:18px;margin-top:-4px"><div class="chk '+(s.hecha?'done':'')+'" onclick="toggleSub(\''+t.id+'\','+i+')">✓</div><div class="grow"><div class="t '+(s.hecha?'done-t':'')+'" style="font-weight:600;font-size:14px">'+esc(s.texto)+'</div></div></div>';
+    });
+    if(!t.hecha)h+='<div class="row" style="margin:0 0 9px 26px;max-width:520px"><input id="sub-in-'+t.id+'" style="margin:0" placeholder="Subtarea… Enter para agregar" onkeydown="if(event.key===\'Enter\')addSubtarea(\''+t.id+'\')"><button class="sbtn" onclick="addSubtarea(\''+t.id+'\')">＋ sub</button></div>';
+  }
+  return h;
+}
+function renderTareas(){
+  var ctxs=['Todos'];
+  DB.tareas.forEach(function(t){(t.contextos||[]).forEach(function(c){if(ctxs.indexOf(c)<0)ctxs.push(c)})});
+  if(ctxs.indexOf(filtroCtx)<0)filtroCtx='Todos';
+  var fh='';
+  ctxs.forEach(function(c){fh+='<button class="sbtn '+(filtroCtx===c?'on':'')+'" onclick="filtroCtx=\''+esc(c)+'\';renderTareas()">'+(c==='Todos'?'Todos':'@'+esc(c))+'</button>'});
+  var fc=$('filtros-contexto');if(fc)fc.innerHTML=fh;
+  var lista=DB.tareas.filter(function(t){return filtroCtx==='Todos'||(t.contextos||[]).indexOf(filtroCtx)>-1});
+  $('tareas-lista').innerHTML=lista.map(function(t){return tareaHTML(t,true)}).join('')||'<div class="empty">No hay tareas acá. Agregá una desde Hoy o desde un día del calendario.</div>';
+}
+function nuevaTareaDesde(p,extra){
+  var t={id:uid(),texto:p.texto,fecha:p.fecha,hora:p.hora||'',remindAt:p.remindAt||0,estMin:p.estMin||0,contextos:p.contextos||[],tags:p.tags||[],proyecto:p.proyecto||'',repeat:'',subtareas:[],hecha:false,creada:Date.now()};
+  if(extra)for(var k in extra)t[k]=extra[k];
+  DB.tareas.unshift(t);
+  if(t.remindAt)scheduleTareaReminder(t);
+  return t;
+}
+function agregarTareaRapida(){
+  var v=$('tarea-rapida').value.trim();if(!v){toast('Escribí la tarea primero');return}
+  var p=parseCaptura(v,hoyISO());
+  nuevaTareaDesde(p);
+  $('tarea-rapida').value='';save();renderAll();
+  toast('Tarea agregada ✓ '+fechaEs(p.fecha)+(p.remindAt?' ⏰ '+horaDeMs(p.remindAt):''));
+}
+function toggleTarea(id){
+  DB.tareas.forEach(function(t){
+    if(t.id===id){
+      t.hecha=!t.hecha;
+      if(t.hecha){cancelTareaReminder(id);if(t.repeat)spawnRepeat(t)}
+    }
+  });
+  save();renderAll();
+}
+function spawnRepeat(t){
+  var base=(t.fecha||hoyISO()).split('-');
+  var d=new Date(parseInt(base[0],10),parseInt(base[1],10)-1,parseInt(base[2],10));
+  if(t.repeat==='semanal')d.setDate(d.getDate()+7);
+  else if(t.repeat==='mensual')d.setMonth(d.getMonth()+1);
+  else return;
+  var n=JSON.parse(JSON.stringify(t));
+  n.id=uid();n.hecha=false;n.fecha=isoOf(d);n.creada=Date.now();
+  (n.subtareas||[]).forEach(function(s){s.hecha=false});
+  if(t.hora){var hp=t.hora.split(':');var dd=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(hp[0],10)||9,parseInt(hp[1],10)||0,0,0);n.remindAt=dd.getTime()}
+  else n.remindAt=0;
+  DB.tareas.unshift(n);
+  if(n.remindAt)scheduleTareaReminder(n);
+}
+function borrarTarea(id){cancelTareaReminder(id);DB.tareas=DB.tareas.filter(function(t){return t.id!==id});save();renderAll()}
+function addSubtarea(id){
+  var inp=$('sub-in-'+id);if(!inp)return;
+  var v=inp.value.trim();if(!v)return;
+  DB.tareas.forEach(function(t){if(t.id===id){if(!t.subtareas)t.subtareas=[];t.subtareas.push({texto:v,hecha:false})}});
+  save();renderAll();
+}
+function toggleSub(id,i){DB.tareas.forEach(function(t){if(t.id===id&&(t.subtareas||[])[i])t.subtareas[i].hecha=!t.subtareas[i].hecha});save();renderAll()}
+function scheduleTareaReminder(t){
+  try{if(window.AndroidBridge&&t.remindAt&&t.remindAt>Date.now()&&!t.hecha)AndroidBridge.setReminder(t.id,t.remindAt,t.texto)}catch(e){}
+}
+function cancelTareaReminder(id){try{if(window.AndroidBridge)AndroidBridge.cancelReminder(id)}catch(e){}}
+function toggleRecordatorio(id){
+  var t=null;DB.tareas.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  if(t.remindAt){t.remindAt=0;cancelTareaReminder(id);toast('Recordatorio apagado')}
+  else{
+    var f=t.fecha||hoyISO(),hp=(t.hora||'09:00').split(':');
+    var p=f.split('-');var d=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10),parseInt(hp[0],10)||9,parseInt(hp[1],10)||0,0,0);
+    if(d.getTime()<=Date.now()){toast('Esa hora ya pasó: editá la fecha/hora de la tarea');return}
+    t.hora=(hp[0]||'09')+':'+(hp[1]||'00');t.remindAt=d.getTime();scheduleTareaReminder(t);
+    toast('⏰ Recordatorio '+fechaEs(f)+' '+t.hora);
+  }
+  save();renderAll();
+}
+/* ---------- Calendario ---------- */
+function renderCal(){
+  var y=calCursor.getFullYear(),m=calCursor.getMonth();
+  $('cal-title').textContent=MESES[m]+' '+y;
+  var primero=new Date(y,m,1),dias=new Date(y,m+1,0).getDate();
+  var off=(primero.getDay()+6)%7,cells='';
+  for(var i=0;i<off;i++)cells+='<div class="cell blank"></div>';
+  for(var d=1;d<=dias;d++){
+    var iso=y+'-'+(m+1<10?'0':'')+(m+1)+'-'+(d<10?'0':'')+d;
+    var dots='';
+    if(DB.trabajos.some(function(t){return t.fecha===iso}))dots+='🔵';
+    if(DB.tareas.some(function(t){return t.fecha===iso&&!t.hecha}))dots+='🟢';
+    cells+='<button class="cell '+(iso===hoyISO()?'today ':'')+(iso===selDia?'sel':'')+'" onclick="elegirDia(\''+iso+'\')">'+d+(dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
+  }
+  $('cal-grid').innerHTML=cells;
+}
+function cambiarMes(n){calCursor.setMonth(calCursor.getMonth()+n);renderCal()}
+function elegirDia(iso){selDia=iso;renderCal();renderDia()}
+function renderDia(){
+  var p=selDia.split('-'),dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));
+  $('dia-titulo').textContent=DIAS[dt.getDay()]+' '+p[2]+' de '+MESES[dt.getMonth()];
+  var estDia=0;DB.tareas.forEach(function(t){if(t.fecha===selDia&&!t.hecha)estDia+=Number(t.estMin)||0});
+  var html=(estDia>0?'<div class="meta" style="margin-bottom:10px">⌛ Estimado del día: <b>'+fmtDurMin(estDia)+'</b>'+(estDia>480?' ⚠️ Más de 8 h — día sobrecargado':'')+'</div>':'');
+  DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
+  DB.tareas.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+=tareaHTML(t)});
+  $('dia-lista').innerHTML=html||'<div class="empty">Nada cargado este día.</div>';
+  $('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-repeat').value='';
+}
+/* ---------- Trabajos ---------- */
+function parseWhatsApp(){
+  var txt=$('wa-txt').value.trim();if(!txt){toast('Pegá primero el mensaje de WhatsApp');return}
+  var lineas=txt.split('\n').map(function(x){return x.trim()}).filter(function(x){return x});
+  var tel='';var mt=txt.match(/(\+?54\s*)?9?\s*(?:11|221|11|351|261|299|381|376|343|223|230|265|297|280|2901|2942|2948|2954|2964|2966)[\s\-]*\d{3,4}[\s\-]*\d{4}|0?9?\s*221[\s\-]*\d{3}[\s\-]*\d{4}|\d{2,4}[\s\-]*\d{3,4}[\s\-]*\d{4}/);
+  if(mt)tel=mt[0].trim();
+  var cliente='',titulo='';
+  if(lineas.length>=2&&lineas[0].length<=40){cliente=lineas[0].replace(/^(hola[,\s]*|buen[oa]s?\s+(d[ií]as|tardes|noches)[,\s]*)/i,'');titulo=lineas[1]}
+  if(!cliente){cliente='Cliente de WhatsApp';titulo=lineas[0]||'Trabajo de WhatsApp'}
+  titulo=titulo.replace(/^(hola[,\s]*)?(dar[ií]o[,\s]*)?/i,'');
+  if(titulo.length>90)titulo=titulo.slice(0,90);
+  $('t-cliente').value=cliente;$('t-tel').value=tel;$('t-titulo').value=titulo;$('t-nota').value=txt;
+  toast('Mensaje leído ✓ Revisá los datos y creá el trabajo');
+}
+function crearTrabajoWA(){
+  var titulo=$('t-titulo').value.trim(),cliente=$('t-cliente').value.trim();
+  if(!titulo&&!cliente){toast('Pegá el mensaje y tocá “Leer mensaje pegado”, o cargá los datos');return}
+  DB.trabajos.unshift({id:uid(),titulo:titulo||'Trabajo de WhatsApp',cliente:cliente||'Cliente de WhatsApp',tel:$('t-tel').value.trim(),fecha:$('t-fecha').value||hoyISO(),estado:'Nuevo',origen:'WhatsApp',nota:$('t-nota').value.trim(),proyecto:$('t-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
+  $('wa-txt').value='';$('t-cliente').value='';$('t-titulo').value='';$('t-tel').value='';$('t-nota').value='';$('t-proyecto').value='';
+  save();renderAll();toast('Trabajo creado desde WhatsApp 💬');
+}
+function crearTrabajoManual(){
+  var titulo=$('m-titulo').value.trim();if(!titulo){toast('Escribí el título del trabajo');return}
+  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('m-cliente').value.trim(),tel:$('m-tel').value.trim(),fecha:$('m-fecha').value||hoyISO(),estado:'Nuevo',origen:'Manual',nota:$('m-nota').value.trim(),proyecto:$('m-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
+  $('m-titulo').value='';$('m-cliente').value='';$('m-tel').value='';$('m-nota').value='';$('m-proyecto').value='';
+  save();renderAll();toast('Trabajo guardado ✓');
+}
+function crearTrabajoDia(){
+  var titulo=$('a-titulo').value.trim();if(!titulo){toast('Escribí el título del trabajo');return}
+  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('a-cliente').value.trim(),tel:$('a-tel').value.trim(),fecha:selDia,estado:'Nuevo',origen:'Agenda',nota:'',proyecto:$('a-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
+  save();renderAll();toast('Trabajo para el '+fechaEs(selDia)+' ✓');
+}
+function crearTareaDia(){
+  var v=$('a-tarea').value.trim();if(!v){toast('Escribí la tarea');return}
+  var p=parseCaptura(v,selDia);
+  var dtl=$('a-hora').value;
+  if(dtl){p.fecha=dtl.slice(0,10);p.hora=dtl.slice(11,16);p.remindAt=new Date(dtl).getTime()}
+  var est=parseInt($('a-est').value,10);if(est>0)p.estMin=est;
+  nuevaTareaDesde(p,{repeat:$('a-repeat').value||''});
+  save();renderAll();toast('Tarea agregada ✓ '+fechaEs(p.fecha)+(p.remindAt?' ⏰ '+horaDeMs(p.remindAt):''));
+}
+var ESTADOS_TRABAJO=['Nuevo','Presupuestado','Aprobado','En obra','Terminado','Cobrado'];
+function renderFiltros(){
+  var estados=['Todos'].concat(ESTADOS_TRABAJO),h='';
+  estados.forEach(function(e){h+='<button class="sbtn '+(filtroTrab===e?'on':'')+'" onclick="filtroTrab=\''+e+'\';renderTrabajos()">'+e+'</button>'});
+  $('filtros-trabajo').innerHTML=h;
+  var proys=['Todos'];
+  DB.trabajos.forEach(function(t){if(t.proyecto&&proys.indexOf(t.proyecto)<0)proys.push(t.proyecto)});
+  if(proys.indexOf(filtroProy)<0)filtroProy='Todos';
+  var sel=$('filtro-proyecto');
+  if(sel){
+    sel.innerHTML='';
+    proys.forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=(p==='Todos'?'Todos los proyectos':'＋ '+p);if(p===filtroProy)o.selected=true;sel.appendChild(o)});
+  }
+}
+function trabajoPresupuesto(tid){
+  var found=null;DB.presupuestos.forEach(function(p){if(p.trabajoId===tid)found=p});return found;
+}
+function renderTrabajos(){
+  renderFiltros();
+  var lista=DB.trabajos.filter(function(t){return (filtroTrab==='Todos'||t.estado===filtroTrab)&&(filtroProy==='Todos'||t.proyecto===filtroProy)});
+  if(!lista.length){$('trabajos-lista').innerHTML='<div class="empty">No hay trabajos acá todavía.<br>El primero entra por WhatsApp 💬</div>';return}
+  var h='';
+  lista.forEach(function(t){
+    var tel='';if(t.tel&&telWa(t.tel))tel='<button class="sbtn" onclick="escribirWA(\''+esc(t.tel)+'\')">💬 WhatsApp</button>';
+    var ops='';ESTADOS_TRABAJO.forEach(function(e){ops+='<option '+(t.estado===e?'selected':'')+'>'+e+'</option>'});
+    var pre=trabajoPresupuesto(t.id),meta='';
+    if(pre)meta=fmt(totalPresu(pre))+' · saldo '+fmt(saldoPresu(pre));
+    var metaExtra=(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'');
+    h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(t.titulo)+'</h4>'+badgeEstado(t.estado)+'</div>'
+      +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
+      +(t.nota?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(t.nota.slice(0,260))+'</div>':'')
+      +'<div class="row" style="margin-top:10px"><select style="margin:0;flex:1" onchange="cambiarEstadoTrabajo(\''+t.id+'\',this.value)">'+ops+'</select>'+tel+'</div>'
+      +'<div class="row" style="margin-top:8px"><button class="btn '+(t.timerStart?'danger':'')+'" onclick="toggleTimerTrabajo(\''+t.id+'\')">'+(t.timerStart?'⏸ Detener':'▶ Cronómetro')+'</button><button class="btn ghost" onclick="addTrabajoAGCal(\''+t.id+'\')">📅 Google</button><button class="iconbtn" onclick="borrarTrabajo(\''+t.id+'\')">🗑</button></div></div>';
+  });
+  $('trabajos-lista').innerHTML=h;
+}
+function cambiarEstadoTrabajo(id,e){DB.trabajos.forEach(function(t){if(t.id===id)t.estado=e});save();renderAll()}
+function borrarTrabajo(id){if(!confirm('¿Borrar este trabajo?'))return;DB.trabajos=DB.trabajos.filter(function(t){return t.id!==id});save();renderAll()}
+function escribirWA(tel){
+  var wa=telWa(tel);if(!wa){toast('Falta el teléfono del cliente');return}
+  window.open('https://wa.me/'+wa,'_blank');
+}
+/* Recibe el texto compartido desde WhatsApp en la app Android */
+window.recibirWhatsApp=function(txt){
+  if(!txt)return;
+  go('trabajos');
+  var box=$('wa-box');if(box)box.open=true;
+  $('wa-txt').value=txt;parseWhatsApp();
+  setTimeout(function(){var b=document.getElementById('wa-txt');if(b)b.scrollIntoView()},100);
+  toast('Mensaje de WhatsApp recibido 💬');
+};
+/* ---------- Presupuestos ---------- */
+function addItemRow(desc,cant,precio){
+  var d=document.createElement('div');d.className='itemrow';
+  d.innerHTML='<input class="it-desc" placeholder="Descripción" value="'+esc(desc||'')+'"><input class="it-cant" type="number" min="0" step="any" placeholder="Cant" value="'+esc(cant||'')+'" oninput="calcPre()"><input class="it-precio" type="number" min="0" placeholder="Precio" value="'+esc(precio||'')+'" oninput="calcPre()"><button class="iconbtn" onclick="this.parentNode.remove();calcPre()">✕</button>';
+  $('p-items').appendChild(d);
+}
+function leerItems(){
+  var items=[],rows=document.getElementsByClassName('itemrow');
+  for(var i=0;i<rows.length;i++){
+    var desc=rows[i].getElementsByClassName('it-desc')[0].value.trim();
+    var cant=parseFloat(rows[i].getElementsByClassName('it-cant')[0].value)||0;
+    var precio=parseFloat(rows[i].getElementsByClassName('it-precio')[0].value)||0;
+    if(desc)items.push({desc:desc,cant:cant||1,precio:precio});
+  }
+  return items;
+}
+function calcPre(){
+  var t=parseFloat(($('p-mano').value||'').replace(',','.'))||0;
+  leerItems().forEach(function(i){t+=i.cant*i.precio});
+  $('p-total').textContent='Total: '+fmt(t);
+}
+function renderSelectTrabajos(){
+  var sel=$('p-trabajo'),cur=sel.value;
+  sel.innerHTML='<option value="">— Cliente libre —</option>';
+  DB.trabajos.forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=t.titulo+' — '+t.cliente;sel.appendChild(o)});
+  sel.value=cur;
+}
+function presuTrabajoCambio(){
+  var id=$('p-trabajo').value;if(!id)return;
+  DB.trabajos.forEach(function(t){if(t.id===id){$('p-cliente').value=t.cliente||'';$('p-tel').value=t.tel||''}});
+}
+function guardarTarifa(v){DB.tarifaHora=parseFloat(v)||0;save();toast('Tu hora quedó en '+fmt(DB.tarifaHora))}
+function cargarHorasEnPresu(){
+  var id=$('p-trabajo').value;
+  if(!id){toast('Elegí primero un trabajo de la lista');return}
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  var ms=trabajoTiempoMs(t);
+  if(ms<=0){toast('Este trabajo no tiene horas de cronómetro todavía');return}
+  var tarifa=Number(DB.tarifaHora)||0;
+  if(tarifa<=0){toast('Cargá primero tu precio por hora');$('p-tarifa').focus();return}
+  var mano=Math.round(ms/3600000*tarifa);
+  $('p-mano').value=mano;calcPre();
+  toast('⏱ '+fmtDurMs(ms)+' × '+fmt(tarifa)+'/h = '+fmt(mano)+' de mano de obra');
+}
+function crearPresupuesto(){
+  var items=leerItems();
+  var cliente=$('p-cliente').value.trim();
+  if(!items.length&&!(parseFloat($('p-mano').value)>0)){toast('Agregá al menos un ítem o la mano de obra');return}
+  var pre={id:uid(),trabajoId:$('p-trabajo').value||'',cliente:cliente||'Cliente',tel:$('p-tel').value.trim(),items:items,mano:parseFloat($('p-mano').value)||0,validez:parseInt($('p-validez').value,10)||15,estado:'Borrador',fecha:hoyISO()};
+  DB.presupuestos.unshift(pre);
+  var tid=pre.trabajoId;
+  if(tid)DB.trabajos.forEach(function(t){if(t.id===tid&&t.estado==='Nuevo')t.estado='Presupuestado'});
+  $('p-items').innerHTML='';addItemRow('','1','');$('p-mano').value='';$('p-cliente').value='';$('p-tel').value='';$('p-trabajo').value='';
+  save();renderAll();calcPre();toast('Presupuesto creado ✓ Ya podés enviarlo por WhatsApp');
+}
+function textoPresupuesto(p){
+  var out='⚡ PRESUPUESTO — '+nombreNegocio()+'\nCliente: '+p.cliente+'\nFecha: '+fechaEs(p.fecha)+' · Válido por '+(p.validez||15)+' días\n\n';
+  (p.items||[]).forEach(function(i){out+='• '+i.desc+'  x'+i.cant+'  —  '+fmt(i.cant*i.precio)+'\n'});
+  if(Number(p.mano)>0)out+='• Mano de obra  —  '+fmt(p.mano)+'\n';
+  out+='\nTOTAL: '+fmt(totalPresu(p))+'\n\nGracias por confiar. Cualquier duda me escribís por acá. — Darío ⚡';
+  return out;
+}
+function renderPresupuestos(){
+  var h='';
+  if(!DB.presupuestos.length)h='<div class="empty">Todavía no hay presupuestos.<br>Creá el primero arriba 👆</div>';
+  DB.presupuestos.forEach(function(p){
+    var items=(p.items||[]).map(function(i){return '<div class="meta">• '+esc(i.desc)+' ×'+esc(i.cant)+' — '+fmt(i.cant*i.precio)+'</div>'}).join('');
+    if(Number(p.mano)>0)items+='<div class="meta">• Mano de obra — '+fmt(p.mano)+'</div>';
+    var ops='';['Borrador','Enviado','Aprobado','Rechazado'].forEach(function(e){ops+='<option '+(p.estado===e?'selected':'')+'>'+e+'</option>'});
+    h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(p.cliente)+'</h4>'+badgeEstado(p.estado)+'</div>'
+      +'<div class="meta">'+fechaEs(p.fecha)+' · válido '+(p.validez||15)+' días</div>'+items
+      +'<div class="totalprev" style="margin-top:8px">Total: '+fmt(totalPresu(p))+' <small class="mut" style="font-size:13px;font-weight:600">· saldo '+fmt(saldoPresu(p))+'</small></div>'
+      +'<div class="row"><select style="margin:0" onchange="cambiarEstadoPresu(\''+p.id+'\',this.value)">'+ops+'</select></div>'
+      +'<div class="row" style="margin-top:8px"><button class="btn wa" onclick="enviarPresuWA(\''+p.id+'\')">💬 Enviar por WhatsApp</button><button class="btn ghost" onclick="verPresuTexto(\''+p.id+'\')">Ver texto</button><button class="iconbtn" onclick="borrarPresupuesto(\''+p.id+'\')">🗑</button></div></div>';
+  });
+  $('presupuestos-lista').innerHTML=h;
+}
+function cambiarEstadoPresu(id,e){DB.presupuestos.forEach(function(p){if(p.id===id)p.estado=e});save();renderAll()}
+function borrarPresupuesto(id){if(!confirm('¿Borrar este presupuesto?'))return;DB.presupuestos=DB.presupuestos.filter(function(p){return p.id!==id});DB.pagos=DB.pagos.filter(function(x){return x.presupuestoId!==id});save();renderAll()}
+function verPresuTexto(id){
+  var p=null;DB.presupuestos.forEach(function(x){if(x.id===id)p=x});if(!p)return;
+  modalTel=p.tel||'';
+  abrirModal('📋 Presupuesto — '+p.cliente,textoPresupuesto(p),telWa(p.tel)||'');
+}
+function enviarPresuWA(id){
+  var p=null;DB.presupuestos.forEach(function(x){if(x.id===id)p=x});if(!p)return;
+  var wa=telWa(p.tel);
+  if(!wa){verPresuTexto(id);toast('Este presupuesto no tiene teléfono: copiá el texto y pegalo en WhatsApp');if(p.estado==='Borrador')cambiarEstadoPresu(id,'Enviado');return}
+  if(p.estado==='Borrador')cambiarEstadoPresu(id,'Enviado');
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(textoPresupuesto(p)),'_blank');
+}
+/* ---------- Modal ---------- */
+function abrirModal(titulo,texto,wa){
+  $('modal-titulo').textContent=titulo;$('modal-texto').textContent=texto;
+  var b=$('modal-wa');
+  if(wa){b.style.display='';b.onclick=function(){if(!DB)return;window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(texto),'_blank');cerrarModal()}}else{b.style.display='none'}
+  $('modal').classList.add('on');
+}
+function cerrarModal(){$('modal').classList.remove('on')}
+function copiarModal(){
+  var t=$('modal-texto').textContent;
+  function ok(){toast('Copiado ✓ Pegalo en WhatsApp')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){fallback()})}else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){toast('Copiá el texto a mano: mantené apretado y copiá')}document.body.removeChild(ta)}
+}
+/* ---------- Cobros ---------- */
+function renderCobros(){
+  var presup=0,cobrado=0;
+  DB.presupuestos.forEach(function(p){if(p.estado!=='Rechazado')presup+=totalPresu(p);cobrado+=pagadoPresu(p)});
+  $('cb-presup').textContent=fmt(presup);$('cb-cobrado').textContent=fmt(cobrado);$('cb-saldo').textContent=fmt(Math.max(0,presup-cobrado));
+  var h='';
+  DB.presupuestos.filter(function(p){return p.estado==='Aprobado'||p.estado==='Enviado'}).forEach(function(p){
+    var s=saldoPresu(p),cls=s<=0?'saldo0':'saldoD';
+    h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(p.cliente)+'</h4>'+badgeEstado(p.estado)+'</div>'
+      +'<div class="meta">Total '+fmt(totalPresu(p))+' · Pagado '+fmt(pagadoPresu(p))+'</div>'
+      +'<div class="saldo '+cls+'" style="font-size:17px;margin:6px 0">Saldo: '+fmt(s)+'</div>'
+      +(s>0?'<div class="row"><input id="pago-monto-'+p.id+'" type="number" min="0" placeholder="Monto $"><select id="pago-met-'+p.id+'" style="flex:0 0 130px;margin-bottom:9px"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option><option>Otro</option></select><button class="btn" onclick="registrarPago(\''+p.id+'\')">Registrar pago</button></div>':'<div class="meta">✅ Presupuesto cobrado por completo.</div>')
+      +'</div>';
+  });
+  $('cobros-lista').innerHTML=h||'<div class="empty">Cuando un presupuesto esté <b>Enviado</b> o <b>Aprobado</b>, acá registrás los pagos y ves cuánto falta cobrar.</div>';
+  var ph='';
+  DB.pagos.slice().reverse().forEach(function(x){
+    var nom='';DB.presupuestos.forEach(function(p){if(p.id===x.presupuestoId)nom=p.cliente});
+    ph+='<div class="listrow"><div class="grow"><div class="t">'+fmt(x.monto)+' <small class="mut">· '+esc(x.metodo||'')+'</small></div><div class="m">'+esc(nom||'Presupuesto')+' · '+fechaEs(x.fecha)+(x.nota?' · '+esc(x.nota):'')+'</div></div><button class="iconbtn" onclick="borrarPago(\''+x.id+'\')">🗑</button></div>';
+  });
+  $('pagos-lista').innerHTML=ph||'<div class="empty">Sin pagos registrados todavía.</div>';
+  var hh='',totMs=0;
+  DB.trabajos.forEach(function(t){var ms=trabajoTiempoMs(t);if(ms>0){totMs+=ms;hh+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente||'—')+' · '+fmtDurMs(ms)+'</div></div></div>'}});
+  var hl=$('horas-lista');
+  if(hl)hl.innerHTML=(hh||'<div class="empty">Todavía no registraste horas. En un trabajo, tocá <b>▶ Cronómetro</b> al empezar la obra.</div>')+'<div class="meta" style="margin:6px 2px">Total registrado: <b>'+fmtDurMs(totMs)+'</b>'+(Number(DB.tarifaHora)>0?' · a tu hora ('+fmt(DB.tarifaHora)+') serían <b>'+fmt(Math.round(totMs/3600000*Number(DB.tarifaHora)))+'</b>':'')+'</div>';
+}
+function registrarPago(pid){
+  var inp=$('pago-monto-'+pid);var monto=parseFloat(inp.value);
+  var p=null;DB.presupuestos.forEach(function(x){if(x.id===pid)p=x});
+  if(!p)return;
+  if(!(monto>0)){toast('Escribí el monto del pago');return}
+  if(monto>saldoPresu(p)){toast('Ese monto supera el saldo de '+fmt(saldoPresu(p)));return}
+  DB.pagos.unshift({id:uid(),presupuestoId:pid,monto:monto,metodo:$('pago-met-'+pid).value,nota:'',fecha:hoyISO()});
+  if(saldoPresu(p)<=0&&p.trabajoId)DB.trabajos.forEach(function(t){if(t.id===p.trabajoId)t.estado='Cobrado'});
+  save();renderAll();toast('Pago de '+fmt(monto)+' registrado ✓');
+}
+function borrarPago(id){DB.pagos=DB.pagos.filter(function(x){return x.id!==id});save();renderAll()}
+/* ---------- Materiales ---------- */
+function renderMateriales(){
+  var total=0;
+  var h='';
+  DB.materiales.forEach(function(m){
+    if(!m.comprado)total+=(Number(m.cant)||0)*(Number(m.precio)||0);
+    h+='<div class="listrow"><div class="chk '+(m.comprado?'done':'')+'" onclick="toggleMaterial(\''+m.id+'\')">✓</div><div class="grow"><div class="t '+(m.comprado?'done-t':'')+'">'+esc(m.nombre)+'</div><div class="m">Cant: '+esc(m.cant)+' · '+fmt((Number(m.cant)||0)*(Number(m.precio)||0))+(m.prov?' · '+esc(m.prov):'')+'</div></div><button class="iconbtn" onclick="borrarMaterial(\''+m.id+'\')">🗑</button></div>';
+  });
+  $('materiales-lista').innerHTML=h||'<div class="empty">No hay materiales cargados.<br>Agregá lo que necesitás comprar para la próxima obra.</div>';
+  $('mat-total').textContent=fmt(total);
+}
+function crearMaterial(){
+  var n=$('mat-nombre').value.trim();if(!n){toast('Escribí el material');return}
+  DB.materiales.unshift({id:uid(),nombre:n,cant:parseFloat($('mat-cant').value)||1,precio:parseFloat($('mat-precio').value)||0,prov:$('mat-prov').value.trim(),comprado:false});
+  $('mat-nombre').value='';$('mat-cant').value='';$('mat-precio').value='';$('mat-prov').value='';
+  save();renderMateriales();toast('Material agregado ✓');
+}
+function toggleMaterial(id){DB.materiales.forEach(function(m){if(m.id===id)m.comprado=!m.comprado});save();renderMateriales();}
+function borrarMaterial(id){DB.materiales=DB.materiales.filter(function(m){return m.id!==id});save();renderMateriales()}
+/* ---------- Notas (estilo Obsidian) ---------- */
+function mdLite(texto){
+  var h=esc(texto);
+  h=h.replace(/\[\[([^\]]+)\]\]/g,'<a href="#" onclick="buscarNota(\'$1\');return false">[[$1]]</a>');
+  h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  h=h.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>');
+  h=h.replace(/^###\s+(.*)$/gm,'<h4>$1</h4>');
+  h=h.replace(/^##\s+(.*)$/gm,'<h3>$1</h3>');
+  h=h.replace(/^#\s+(.*)$/gm,'<h3>$1</h3>');
+  h=h.replace(/^-\s+(.*)$/gm,'<div class="li">• $1</div>');
+  h=h.replace(/#(\w+)/g,'<span class="badge tagchip">#$1</span>');
+  h=h.replace(/\n/g,'<br>');
+  return h;
+}
+function buscarNota(txt){
+  $('nota-buscar').value=txt;var found=null;
+  DB.notas.forEach(function(n){if(n.titulo.toLowerCase()===String(txt).toLowerCase())found=n});
+  renderNotas();
+  if(found){editarNota(found.id)}else{toast('No existe la nota “'+txt+'” todavía — creala abajo')}
+}
+function tagsDe(n){var m=(n.cuerpo||'').match(/#(\w+)/g);return m?Array.from(new Set(m)):[]}
+function renderNotas(){
+  var q=($('nota-buscar').value||'').toLowerCase().trim(),h='';
+  DB.notas.filter(function(n){return !q||n.titulo.toLowerCase().indexOf(q)>-1||(n.cuerpo||'').toLowerCase().indexOf(q)>-1}).forEach(function(n){
+    var tags=tagsDe(n).map(function(t){return '<span class="badge tagchip" onclick="event.stopPropagation();$('+'\'nota-buscar\').value=\''+esc(t)+'\';renderNotas()">'+esc(t)+'</span>'}).join(' ');
+    h+='<div class="listrow" onclick="editarNota(\''+n.id+'\')"><div class="grow"><div class="t">📝 '+esc(n.titulo)+'</div><div class="m">'+esc((n.cuerpo||'').replace(/[#*\-\[\]]/g,'').slice(0,110))+'…</div>'+(tags?'<div style="margin-top:5px">'+tags+'</div>':'')+'</div></div>';
+  });
+  $('notas-lista').innerHTML=h||'<div class="empty">No hay notas que coincidan.<br>Creá la primera abajo 👇</div>';
+}
+function nuevaNota(){notaEditId=null;$('nota-titulo').value='';$('nota-cuerpo').value='';$('nota-editor-titulo').textContent='Nueva nota';$('nota-preview').style.display='none';$('nota-titulo').focus()}
+function editarNota(id){
+  DB.notas.forEach(function(n){if(n.id===id){notaEditId=id;$('nota-titulo').value=n.titulo;$('nota-cuerpo').value=n.cuerpo||'';$('nota-editor-titulo').textContent='Editando: '+n.titulo}});
+  $('nota-preview').style.display='none';
+  setTimeout(function(){$('nota-cuerpo').scrollIntoView({behavior:'smooth'})},60);
+}
+function guardarNota(){
+  var titulo=$('nota-titulo').value.trim(),cuerpo=$('nota-cuerpo').value;
+  if(!titulo){toast('La nota necesita un título');return}
+  if(notaEditId){DB.notas.forEach(function(n){if(n.id===notaEditId){n.titulo=titulo;n.cuerpo=cuerpo}})}
+  else{DB.notas.unshift({id:uid(),titulo:titulo,cuerpo:cuerpo});notaEditId=DB.notas[0].id}
+  save();renderNotas();toast('Nota guardada ✓');
+}
+function previsualizarNota(){
+  var prev=$('nota-preview');
+  prev.innerHTML='<h3 style="margin-top:0">'+esc($('nota-titulo').value||'Sin título')+'</h3>'+mdLite($('nota-cuerpo').value||'');
+  prev.style.display='block';prev.scrollIntoView({behavior:'smooth'});
+  if(notaEditId){DB.notas.forEach(function(n){if(n.id===notaEditId){n.titulo=$('nota-titulo').value.trim()||n.titulo;n.cuerpo=$('nota-cuerpo').value}});save();renderNotas()}
+}
+/* ---------- Respaldo ---------- */
+function exportarDatos(){
+  var s=JSON.stringify(DB);
+  $('backup-txt').value=s;
+  abrirModal('💾 Tu respaldo','Copiá todo este texto y guardalo (por ejemplo en Notas o mandátelo por WhatsApp). Para restaurar: pegá el texto en la Guía y tocá Importar respaldo.','');
+  toast('Respaldo listo: copialo desde el cuadro');
+}
+function importarDatosDesde(id){
+  var s=$(id).value.trim();if(!s){toast('Pegá primero el texto del respaldo');return}
+  try{
+    var d=JSON.parse(s);
+    ['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+    if(d.tarifaHora===undefined)d.tarifaHora=0;
+    DB=d;save();renderAll();toast('Respaldo importado ✓');
+  }catch(e){toast('Ese texto no es un respaldo válido')}
+}
+function importarDatos(){importarDatosDesde('backup-txt')}
+/* ---------- Captura rápida, foco, horas y Google Calendar (v1.1) ---------- */
+function fmtDurMin(min){min=Math.round(Number(min)||0);var h=Math.floor(min/60),m=min%60;return h>0?(h+'h'+(m?' '+m+'m':'')):(m+'m')}
+function fmtDurMs(ms){return fmtDurMin(Math.round((Number(ms)||0)/60000))}
+function trabajoTiempoMs(t){var ms=Number(t.tiempoMs)||0;if(t.timerStart)ms+=Date.now()-Number(t.timerStart);return Math.max(0,ms)}
+function toggleTimerTrabajo(id){
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  if(t.timerStart){t.tiempoMs=(Number(t.tiempoMs)||0)+(Date.now()-Number(t.timerStart));t.timerStart=0;toast('⏱ Detenido: '+fmtDurMs(t.tiempoMs)+' en este trabajo')}
+  else{t.timerStart=Date.now();toast('⏱ Cronómetro en marcha en '+t.titulo)}
+  save();renderAll();
+}
+function detenerCronoActual(){
+  var n=0;
+  DB.trabajos.forEach(function(t){if(t.timerStart){t.tiempoMs=(Number(t.tiempoMs)||0)+(Date.now()-Number(t.timerStart));t.timerStart=0;n++}});
+  if(n){save();renderAll();toast('⏱ Cronómetro detenido')}
+}
+function updateCronos(){
+  var els=document.getElementsByClassName('cronometro-val');
+  for(var i=0;i<els.length;i++){
+    var id=els[i].getAttribute('data-id'),t=null;
+    DB.trabajos.forEach(function(x){if(x.id===id)t=x});
+    if(t)els[i].textContent=fmtDurMs(trabajoTiempoMs(t));
+  }
+  var run=null;
+  DB.trabajos.forEach(function(t){if(t.timerStart)run=t});
+  var b=$('crono-banner');
+  if(b){
+    if(run){b.style.display='block';$('crono-banner-txt').textContent='Cronómetro en marcha: '+run.titulo+' — '+fmtDurMs(trabajoTiempoMs(run))}
+    else b.style.display='none';
+  }
+}
+function parseCaptura(txt,baseISO){
+  var out={texto:String(txt||'').trim(),fecha:baseISO||hoyISO(),hora:'',remindAt:0,estMin:0,contextos:[],tags:[],proyecto:''};
+  var base=baseISO||hoyISO();
+  function addDias(iso,n){var p=iso.split('-');var d=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));d.setDate(d.getDate()+n);return isoOf(d)}
+  var m=out.texto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  var fechaExplicit=false;
+  if(m){
+    var y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):String(new Date().getFullYear());
+    out.fecha=y+'-'+(m[2].length<2?'0':'')+m[2]+'-'+(m[1].length<2?'0':'')+m[1];
+    out.texto=out.texto.replace(m[0],' ');fechaExplicit=true;
+  }
+  m=out.texto.match(/~(\d+(?:[.,]\d+)?)\s*(hs|horas?|h|min|m)?/i);
+  if(m){
+    var cant=parseFloat(m[1].replace(',','.'))||0;
+    var uni=(m[2]||'').toLowerCase();
+    out.estMin=Math.round((uni==='m'||uni.indexOf('min')===0)?cant:cant*60);
+    out.texto=out.texto.replace(m[0],' ');
+  }
+  var tm=out.texto.match(/\b(\d{1,2}):(\d{2})\s*(hs|am|pm)?/i);
+  var ampm='';
+  if(tm){ampm=(tm[3]||'').toLowerCase()}
+  else{tm=out.texto.match(/\b(\d{1,2})\s*(am|pm)\b/i);if(tm){ampm=tm[2].toLowerCase();tm=[tm[0],tm[1],'00',tm[2]]}}
+  if(tm){
+    var hh=parseInt(tm[1],10),mm2=parseInt(tm[2],10)||0;
+    if(ampm==='pm'&&hh<12)hh+=12;
+    if(ampm==='am'&&hh===12)hh=0;
+    if(hh>=0&&hh<=23){out.hora=(hh<10?'0':'')+hh+':'+(mm2<10?'0':'')+mm2;out.texto=out.texto.replace(tm[0],' ')}
+  }
+  m=out.texto.match(/\+([A-Za-z0-9_]{2,})/);
+  if(m){out.proyecto=m[1];out.texto=out.texto.replace(m[0],' ')}
+  var tagMatch=out.texto.match(/#([\wáéíóúñ]+)/gi);
+  if(tagMatch){tagMatch.forEach(function(x){var t2=x.slice(1).toLowerCase();if(out.tags.indexOf(t2)<0)out.tags.push(t2)});out.texto=out.texto.replace(/#[\wáéíóúñ]+/gi,' ')}
+  var diasSem={'lunes':1,'martes':2,'miercoles':3,'miércoles':3,'jueves':4,'viernes':5,'sabado':6,'sábado':6,'domingo':0};
+  var diasRel={'hoy':0,'manana':1,'mañana':1,'pasado':2};
+  out.texto=out.texto.replace(/@([A-Za-záéíóúñ]+)/g,function(full,w){
+    var k=w.toLowerCase();
+    if(k in diasRel){if(!fechaExplicit)out.fecha=addDias(base,diasRel[k]);return ' '}
+    if(k in diasSem){
+      if(!fechaExplicit){
+        var bp=base.split('-');var bd=new Date(parseInt(bp[0],10),parseInt(bp[1],10)-1,parseInt(bp[2],10));
+        var delta=(diasSem[k]-bd.getDay()+7)%7;
+        out.fecha=addDias(base,delta);
+      }
+      return ' ';
+    }
+    if(out.contextos.indexOf(k)<0)out.contextos.push(k);
+    return ' ';
+  });
+  out.texto=out.texto.replace(/\s+/g,' ').replace(/^[\s\-,·]+|[\s\-,·]+$/g,'').trim();
+  if(out.hora)out.remindAt=msDesdeISO(out.fecha,out.hora);
+  return out;
+}
+function msDesdeISO(fechaISO,hora){
+  var p=String(fechaISO||hoyISO()).split('-');var hp=String(hora||'09:00').split(':');
+  var d=new Date(parseInt(p[0],10)||new Date().getFullYear(),(parseInt(p[1],10)||1)-1,parseInt(p[2],10)||1,parseInt(hp[0],10)||9,parseInt(hp[1],10)||0,0,0);
+  return d.getTime();
+}
+var pomoFin=0,pomoTimer=null;
+function iniciarPomo(min,label){
+  detenerPomo(true);
+  pomoFin=Date.now()+min*60000;
+  $('pomo-label').textContent=label+' — '+min+' min';
+  try{if(window.AndroidBridge)AndroidBridge.setReminder('pomo',pomoFin,label+' terminó: levantate, estirate un toque')}catch(e){}
+  pomoTimer=setInterval(function(){
+    var left=pomoFin-Date.now();
+    if(left<=0){$('pomo-time').textContent='00:00';detenerPomo(true);toast('🔔 '+label+' terminó');return}
+    var s=Math.round(left/1000),mm=Math.floor(s/60),ss=s%60;
+    $('pomo-time').textContent=(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss;
+  },250);
+  toast('🎯 '+label+' en marcha: '+min+' min');
+}
+function detenerPomo(silencioso){
+  if(pomoTimer){clearInterval(pomoTimer);pomoTimer=null}
+  try{if(window.AndroidBridge)AndroidBridge.cancelReminder('pomo')}catch(e){}
+  if(!silencioso)actualizarLabelsFoco();
+}
+function renderRevision(){
+  var el=$('revision-hoy');if(!el)return;
+  var hoy=hoyISO();
+  var venc=0,sinCtx=0,viejas=0,estHoy=0;
+  DB.tareas.forEach(function(t){
+    if(t.hecha)return;
+    if(t.fecha&&t.fecha<hoy)venc++;
+    if(!t.fecha||(!t.contextos||!t.contextos.length)&&!t.proyecto)sinCtx++;
+    if(t.creada&&Date.now()-Number(t.creada)>7*24*3600*1000)viejas++;
+    if(t.fecha===hoy)estHoy+=Number(t.estMin)||0;
+  });
+  el.innerHTML='📥 Sin contexto ni proyecto: <b>'+sinCtx+'</b> · ⌛ Vencidas: <b>'+venc+'</b> · 🗓 Estimado de hoy: <b>'+fmtDurMin(estHoy)+'</b>'+(estHoy>480?' ⚠️ Día sobrecargado (más de 8 h)':'')+'<br>🧹 Abiertas hace más de una semana: <b>'+viejas+'</b> — revisar, reprogramar o borrar.';
+}
+function pedirPermisoGCal(){
+  try{
+    if(window.AndroidBridge&&AndroidBridge.requestCalendarPerm){AndroidBridge.requestCalendarPerm();toast('Aceptá el permiso de Calendario y tocá Actualizar');setTimeout(renderGCal,900);return}
+  }catch(e){}
+  toast('Google Calendar se conecta desde la app instalada en tu teléfono');
+}
+function renderGCal(){
+  var el=$('gcal-lista');if(!el)return;
+  try{
+    if(!window.AndroidBridge||!AndroidBridge.hasCalendarPerm){
+      el.innerHTML='📅 En esta vista previa no hay conexión con Google Calendar. En la <b>app instalada</b>: tocá <b>Conectar calendario</b>, aceptá el permiso y acá aparecen tus próximos eventos.';
+      var bp=$('gcal-btn-permiso');if(bp)bp.style.display='none';
+      return;
+    }
+  }catch(e){}
+  var bp2=$('gcal-btn-permiso');if(bp2)bp2.style.display='';
+  if(AndroidBridge.hasCalendarPerm()!=='1'){el.innerHTML='Todavía no diste permiso. Tocá <b>Conectar calendario</b> y aceptá el permiso de Calendario.';return}
+  var raw='';
+  try{raw=AndroidBridge.upcomingEvents(14)}catch(e){}
+  if(!raw){el.innerHTML='Sin eventos próximos en Google Calendar.';return}
+  var evs=JSON.parse(raw),hh='';
+  evs.slice(0,8).forEach(function(ev){
+    var d=new Date(Number(ev.start));
+    var hs=ev.allDay?'todo el día':(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
+    hh+='<div style="margin-bottom:5px">• <b>'+esc(ev.title)+'</b> — '+fechaEs(isoOf(d))+' '+hs+'</div>';
+  });
+  el.innerHTML=hh||'Sin eventos próximos en Google Calendar.';
+}
+function addEventoGCal(titulo,desc,fechaISO,hora,durMin){
+  try{
+    if(!window.AndroidBridge||!AndroidBridge.addCalendarEvent){toast('📅 Google Calendar está disponible en la app instalada');return}
+    if(AndroidBridge.hasCalendarPerm()!=='1'){pedirPermisoGCal();return}
+    var start=msDesdeISO(fechaISO,hora||'09:00');
+    var end=start+(Number(durMin)>0?Number(durMin):60)*60000;
+    var calId=Number(DB.ajusteCalendarioId)||0;
+    var r=AndroidBridge.addCalendarEventCal?AndroidBridge.addCalendarEventCal(titulo,desc||'',start,end,calId):AndroidBridge.addCalendarEvent(titulo,desc||'',start,end);
+    if(r&&String(r).indexOf('OK')===0){toast('📅 Agregado a Google Calendar ✓');renderGCal()}
+    else toast('No se pudo agregar: '+r);
+  }catch(e){toast('Error con Calendar: '+e)}
+}
+function addTrabajoAGCal(id){
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  addEventoGCal('⚡ '+t.titulo,(t.cliente||'')+(t.proyecto?' · Proyecto: '+t.proyecto:''),t.fecha||hoyISO(),t.hora||'09:00',t.estMin||60);
+}
+function addTareaAGCal(id){
+  var t=null;DB.tareas.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  addEventoGCal(t.texto,t.proyecto?('Proyecto: '+t.proyecto):'',t.fecha||hoyISO(),t.hora||'09:00',t.estMin||30);
+}
+/* ---------- Ajustes (v1.2) ---------- */
+function nombreNegocio(){return (DB&&DB.negocio)||'Darío Electricista'}
+function guardarNegocio(v){DB.negocio=(v||'').trim()||'Darío Electricista';save();var h=$('app-titulo');if(h)h.textContent='⚡ '+DB.negocio;toast('Nombre guardado ✓')}
+function guardarTarifaAjustes(v){guardarTarifa(v);var p=$('p-tarifa');if(p)p.value=DB.tarifaHora||''}
+function guardarFoco(){DB.focoMin=parseInt($('aj-foco').value,10)||25;DB.descansoMin=parseInt($('aj-descanso').value,10)||5;save();actualizarLabelsFoco();toast('Foco: '+DB.focoMin+' min · Descanso: '+DB.descansoMin+' min')}
+function actualizarLabelsFoco(){
+  var a=$('btn-foco-txt');if(a)a.textContent=DB.focoMin||25;
+  var b=$('btn-descanso-txt');if(b)b.textContent=DB.descansoMin||5;
+  if(!pomoTimer){
+    var mm=DB.focoMin||25,pt=$('pomo-time'),pl=$('pomo-label');
+    if(pt)pt.textContent=(mm<10?'0':'')+mm+':00';
+    if(pl)pl.textContent=mm+' min de trabajo';
+  }
+}
+function puenteOK(m){try{return !!(window.AndroidBridge&&AndroidBridge[m])}catch(e){return false}}
+function renderAjustes(){
+  var est=$('aj-cal-estado');if(!est)return;
+  var ne=$('aj-negocio');if(ne&&document.activeElement!==ne)ne.value=nombreNegocio();
+  var ta=$('aj-tarifa');if(ta&&document.activeElement!==ta)ta.value=DB.tarifaHora||'';
+  var fo=$('aj-foco');if(fo)fo.value=String(DB.focoMin||25);
+  var de=$('aj-descanso');if(de)de.value=String(DB.descansoMin||5);
+  var lista=$('aj-calendarios');
+  if(!puenteOK('listCalendars')){
+    est.innerHTML='📱 Vista previa: el diagnóstico de calendarios funciona en la <b>app instalada</b>.';
+    if(lista)lista.innerHTML='<div class="empty">Instalá la v1.2 y volvé acá: vas a ver tu calendario de Google y los del teléfono para elegir el correcto.</div>';
+  }else if(AndroidBridge.hasCalendarPerm()!=='1'){
+    est.innerHTML='🔴 <b>Sin permiso de Calendario</b> — por eso Google no sincroniza nada todavía. Tocá <b>Dar permiso de Calendario</b> y aceptá.';
+    if(lista)lista.innerHTML='<div class="empty">Sin permiso no puedo listar tus calendarios.</div>';
+  }else{
+    var raw='';try{raw=AndroidBridge.listCalendars()}catch(e){}
+    var cals=[];try{cals=JSON.parse(raw||'[]')}catch(e){}
+    var elegido=Number(DB.ajusteCalendarioId)||0;
+    est.innerHTML=elegido?'🟢 Permiso dado. Los eventos nuevos se crean en el calendario elegido abajo.':'🟡 Permiso dado. Sin elección manual: uso un calendario de <b>Google</b> si existe; si no, uno escribible del teléfono.';
+    var hh='',autoTomado=false;
+    if(!cals.length)hh='<div class="empty">No se encontraron calendarios en el teléfono. Revisá que tu cuenta de Google esté agregada y con sincronización activada.</div>';
+    cals.forEach(function(c){
+      var tipo=String(c.type||''),esGoogle=tipo.toLowerCase().indexOf('google')>-1;
+      var esLocal=tipo.toUpperCase().indexOf('LOCAL')>-1;
+      var escribible=Number(c.access)>=500;
+      var sel=false;
+      if(elegido)sel=(Number(c.id)===elegido);
+      else if(esGoogle&&c.visible&&escribible&&!autoTomado){sel=true;autoTomado=true}
+      var etiqueta=esGoogle?'<b style="color:var(--grn)">Google ✓ sincroniza</b>':(esLocal?'Local del teléfono (NO sincroniza a Google)':'De otra app/cuenta');
+      hh+='<label class="listrow" style="cursor:pointer"><input type="radio" name="calendario-objetivo" style="width:auto;margin:0;flex:0 0 auto" '+(sel?'checked':'')+' onchange="guardarCalendarioObjetivo('+Number(c.id)+')"><div class="grow"><div class="t">'+esc(c.name)+'</div><div class="m">'+esc(c.account||'—')+' · '+esc(tipo||'—')+'<br>'+etiqueta+' · '+(c.visible?'visible':'no visible')+' · '+(escribible?'escribible':'solo lectura')+'</div></div></label>';
+    });
+    if(lista)lista.innerHTML=hh;
+  }
+  var ne2=$('aj-notif-estado');
+  if(ne2){
+    if(!puenteOK('notificationStatus')){
+      ne2.innerHTML='Vista previa: en la app instalada acá ves el estado real de notificaciones, batería y alarmas.';
+    }else{
+      var ns='',bs='',es2='';
+      try{ns=AndroidBridge.notificationStatus()}catch(e){}
+      try{bs=AndroidBridge.batteryStatus()}catch(e){}
+      try{es2=AndroidBridge.exactAlarmStatus()}catch(e){}
+      ne2.innerHTML='Notificaciones: <b>'+(ns==='1'?'🟢 permitidas':'🔴 sin permiso (tocá Permitir)')+'</b><br>Batería sin restricción para esta app: <b>'+(bs==='1'?'🟢 sí':'🟡 no — puede retrasar los avisos')+'</b><br>Alarmas exactas: <b>'+(es2==='1'?'🟢 sí':(es2==='0'?'🟡 no — los avisos pueden llegar con demora':'—'))+'</b>';
+    }
+  }
+  actualizarLabelsFoco();
+}
+function guardarCalendarioObjetivo(id){
+  DB.ajusteCalendarioId=Number(id)||0;save();
+  toast('Calendario elegido ✓ Los eventos nuevos van ahí');renderAjustes();renderGCal();
+}
+function probarCalendario(){
+  var res=$('aj-cal-resultado');
+  function mostrar(t){if(res)res.innerHTML=t}
+  try{
+    if(!puenteOK('testCalendarEvent')){mostrar('🧪 Esto funciona en la <b>app instalada</b> (v1.2).');return}
+    if(AndroidBridge.hasCalendarPerm()!=='1'){mostrar('🔴 Falta el permiso de Calendario: tocá <b>Dar permiso de Calendario</b>.');pedirPermisoGCal();return}
+    var r=AndroidBridge.testCalendarEvent(Number(DB.ajusteCalendarioId)||0);
+    if(r&&String(r).indexOf('OK')===0)mostrar('🟢 <b>Evento de prueba creado</b> (mañana 9:00). Si aparece en calendar.google.com, la sincronización anda. Si no aparece ahí, elegí arriba el calendario de tu cuenta de Google y revisá el botón de sincronización.');
+    else mostrar('🔴 No se pudo crear: '+esc(r||'sin respuesta')+'<br>Probá elegir otro calendario arriba (el de Google) y tocá de nuevo.');
+  }catch(e){mostrar('Error: '+esc(e&&e.message?e.message:e))}
+  renderGCal();
+}
+function pedirPermisoNotif(){try{if(puenteOK('requestNotificationPerm')){AndroidBridge.requestNotificationPerm();setTimeout(renderAjustes,900);return}}catch(e){}toast('En la app instalada: Ajustes de la app → Notificaciones → Permitir')}
+function abrirAjustesApp(){try{if(puenteOK('openAppSettings'))AndroidBridge.openAppSettings()}catch(e){}}
+function abrirBateria(){try{if(puenteOK('openBatterySettings'))AndroidBridge.openBatterySettings()}catch(e){}}
+function abrirAlarmasExactas(){try{if(puenteOK('openExactAlarmSettings'))AndroidBridge.openExactAlarmSettings()}catch(e){}}
+function abrirSincronizacion(){try{if(puenteOK('openSyncSettings'))AndroidBridge.openSyncSettings()}catch(e){}toast('Activá “Calendario” en la sincronización de tu cuenta de Google')}
+/* ---------- Arranque ---------- */
+function renderAll(){
+  renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
+  renderTrabajos();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderNotas();renderGCal();renderAjustes();updateCronos();
+}
+(function init(){
+  load();
+  var f=hoyISO();
+  selDia=f;var n=new Date();calCursor=new Date(n.getFullYear(),n.getMonth(),1);
+  $('t-fecha').value=f;$('m-fecha').value=f;
+  var diasSem=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  $('fecha-hoy').textContent=diasSem[n.getDay()]+' '+n.getDate()+' de '+meses[n.getMonth()]+' · Tus trabajos, cobros y notas en un solo lugar';
+  $('app-titulo').textContent='⚡ '+nombreNegocio();
+  addItemRow('','1','');
+  if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
+  renderAll();calcPre();updateCronos();
+  setInterval(updateCronos,1000);
+  DB.tareas.forEach(function(t){if(t.remindAt&&Number(t.remindAt)>Date.now()&&!t.hecha)scheduleTareaReminder(t)});
+  setTimeout(function(){
+    try{
+      if(window.AndroidBridge&&AndroidBridge.getPending){
+        var txt=AndroidBridge.getPending();
+        if(txt){AndroidBridge.clearPending();window.recibirWhatsApp(txt)}
+      }
+    }catch(e){}
+  },350);
+})();
+</script>
+</body>
+</html>

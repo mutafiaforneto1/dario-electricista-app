@@ -86,6 +86,8 @@ small.mut{color:var(--mut)}
   <div class="hwrap">
     <h1 id="app-titulo">⚡ Darío Electricista</h1>
     <p id="fecha-hoy"></p>
+    <input id="busqueda-global" placeholder="🔍 Buscar cliente, trabajo, tarea, nota, material…" style="margin-bottom:6px" oninput="renderBusqueda(this.value)">
+    <div id="busqueda-resultados"></div>
   </div>
   <nav id="tabs">
     <button class="tab on" data-v="hoy" onclick="go('hoy')">Hoy</button>
@@ -117,6 +119,13 @@ small.mut{color:var(--mut)}
   <div id="crono-banner" class="banner" style="display:none;margin-top:12px">⏱ <span id="crono-banner-txt"></span><br><button class="btn" onclick="detenerCronoActual()">Detener cronómetro</button></div>
   <h3>Hoy en agenda</h3>
   <div id="hoy-lista"></div>
+  <h3>🗓 Plan del día</h3>
+  <div class="card" style="padding:10px 14px"><div id="plan-hoy" class="meta">—</div></div>
+  <div class="card">
+    <h4 style="margin:0 0 6px">🎯 Enfocar — próximas acciones según dónde estás</h4>
+    <select id="foco-contexto" onchange="guardarContextoActual(this.value)" style="margin-bottom:8px"></select>
+    <div id="enfocar-lista" class="meta">—</div>
+  </div>
   <div class="card">
     <div class="row"><div style="flex:1"><b>🎯 Foco</b> <span id="pomo-label" class="mut">25 min de trabajo</span><div id="pomo-time" style="font-size:32px;font-weight:900;color:var(--acc)">25:00</div></div></div>
     <div class="row"><button class="btn" onclick="iniciarPomo(DB.focoMin||25,'Foco')">Foco <span id="btn-foco-txt">25</span></button><button class="btn ghost" onclick="iniciarPomo(DB.descansoMin||5,'Descanso')">Descanso <span id="btn-descanso-txt">5</span></button><button class="btn ghost" onclick="detenerPomo()">Detener</button></div>
@@ -131,6 +140,7 @@ small.mut{color:var(--mut)}
   <div class="card">
     <h4 style="margin:0 0 6px">🧹 Revisión rápida</h4>
     <div id="revision-hoy" class="meta">—</div>
+    <button class="btn ghost" style="margin-top:8px" onclick="iniciarRevision()">🧭 Revisión semanal guiada</button>
   </div>
   <h3>Tareas rápidas</h3>
   <div class="row"><input id="tarea-rapida" placeholder="Ej.: Comprar cable 2,5 mm @mañana 15:30 ~1h @compras #urgente +CasaPoblet" onkeydown="if(event.key==='Enter')agregarTareaRapida()"><button class="btn" onclick="agregarTareaRapida()">Agregar</button></div>
@@ -159,10 +169,14 @@ small.mut{color:var(--mut)}
   <details class="formbox"><summary>＋ Tarea ese día</summary>
     <input id="a-tarea" placeholder="Ej.: Pasar a presupuestar a lo de Gómez @compras ~30m">
     <input id="a-hora" type="datetime-local">
-    <div class="row"><input id="a-est" type="number" min="0" placeholder="Estimación (min)"><select id="a-repeat" style="margin-bottom:9px"><option value="">No se repite</option><option value="semanal">Semanal</option><option value="mensual">Mensual</option></select></div>
+    <div class="row"><select id="a-estado" style="margin-bottom:9px"><option value="">Estado GTD: automática</option><option value="inbox">📥 Bandeja (inbox)</option><option value="next">✅ Próxima acción</option><option value="waiting">⏳ Esperando respuesta</option><option value="someday">🌙 Algún día</option></select><input id="a-est" type="number" min="0" placeholder="Estimación (min)"></div>
+    <label class="flabel">Repetir tarea</label>
+    <div class="row"><input id="a-rec-cada" type="number" min="1" value="1" placeholder="Cada"><select id="a-rec-unidad" style="margin-bottom:9px"><option value="">No se repite</option><option value="dias">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select id="a-rec-desde" style="margin-bottom:9px"><option value="vencimiento">desde vencimiento</option><option value="finalizacion">desde finalización</option></select></div>
+    <div class="row"><input id="a-rec-dias" placeholder="Días (semanal): lun,mie,vie"><input id="a-rec-veces" type="number" min="1" placeholder="Veces (vacío = siempre)"></div>
     <button class="btn" onclick="crearTareaDia()">Guardar tarea</button>
   </details>
   <h3>Todas las tareas</h3>
+  <div class="row" id="filtros-estado" style="margin-bottom:8px"></div>
   <div class="row" id="filtros-contexto" style="margin-bottom:10px"></div>
   <div id="tareas-lista"></div>
 </section>
@@ -183,7 +197,20 @@ small.mut{color:var(--mut)}
     <textarea id="t-nota" placeholder="Notas del mensaje…"></textarea>
     <button class="btn wa big" onclick="crearTrabajoWA()">Crear trabajo</button>
   </details>
+  <details class="formbox" id="import-box"><summary>📥 Importar chat exportado de WhatsApp</summary>
+    <p class="sub">Dos formas: <b>1)</b> el archivo <b>procesado</b> (novedades.json, con los audios ya transcriptos y el contexto armado por Groq) — se guarda solo, fusionando con el trabajo del cliente si ya existe. <b>2)</b> el <b>_chat.txt</b> suelto que viene adentro del zip exportado — lo leo acá y te dejo el trabajo listo para revisar (los audios figuran por nombre, sin transcribir).</p>
+    <label class="flabel">Archivo .json procesado o _chat.txt</label>
+    <input type="file" id="import-file" accept=".json,.txt" onchange="leerArchivoImport(this)">
+    <div id="import-preview" class="meta" style="margin-bottom:10px"></div>
+    <input id="im-cliente" placeholder="Cliente">
+    <input id="im-titulo" placeholder="Título del trabajo">
+    <div class="row"><input id="im-tel" placeholder="Teléfono"><input id="im-fecha" type="date"></div>
+    <input id="im-proyecto" placeholder="Proyecto (opcional)">
+    <button class="btn big" onclick="guardarDesdeChatImportado()">Guardar trabajo con historial 💬</button>
+  </details>
   <details class="formbox"><summary>＋ Trabajo manual</summary>
+    <label class="flabel">Plantilla de obra (crea el trabajo con su checklist)</label>
+    <div class="row"><select id="plantilla-select" style="margin-bottom:9px"></select><button class="btn ghost" onclick="aplicarPlantillaTrabajo()">＋ Con plantilla</button></div>
     <input id="m-titulo" placeholder="Título del trabajo">
     <div class="row"><input id="m-cliente" placeholder="Cliente"><input id="m-tel" placeholder="Teléfono"></div>
     <input id="m-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
@@ -191,6 +218,10 @@ small.mut{color:var(--mut)}
     <textarea id="m-nota" placeholder="Notas…"></textarea>
     <button class="btn" onclick="crearTrabajoManual()">Guardar trabajo</button>
   </details>
+  <div class="row" style="margin-bottom:8px">
+    <button class="sbtn" id="vista-lista-btn" onclick="vistaTrabajos='lista';renderTrabajos()">☰ Lista</button>
+    <button class="sbtn" id="vista-tablero-btn" onclick="vistaTablero()">▦ Tablero</button>
+  </div>
   <div class="row" id="filtros-trabajo" style="margin-bottom:8px"></div>
   <select id="filtro-proyecto" onchange="filtroProy=this.value;renderTrabajos()" style="margin-bottom:12px"></select>
   <div id="trabajos-lista"></div>
@@ -205,6 +236,9 @@ small.mut{color:var(--mut)}
     <select id="p-trabajo" onchange="presuTrabajoCambio()"><option value="">— Cliente libre —</option></select>
     <div class="row"><input id="p-cliente" placeholder="Cliente"><input id="p-tel" placeholder="Teléfono"></div>
     <label class="flabel">Ítems (descripción · cantidad · precio)</label>
+    <label class="flabel">📋 Traer del catálogo de materiales</label>
+    <div class="row"><input id="p-cat-buscar" list="catalogo-datalist" placeholder="Buscá: cable 2,5 · térmica · caja…" onkeydown="if(event.key==='Enter')agregarItemCatalogo()"><datalist id="catalogo-datalist"></datalist><button class="btn ghost" onclick="agregarItemCatalogo()">＋ Agregar</button></div>
+    <small class="mut" style="display:block;margin:-4px 0 10px">Trae el <b>precio unitario</b> de referencia (planilla del 08/12/2026). Podés cambiar cantidad y precio antes de enviar.</small>
     <div id="p-items"></div>
     <button class="btn ghost" onclick="addItemRow('','1','')">＋ Agregar ítem</button>
     <div style="height:8px"></div>
@@ -243,6 +277,11 @@ small.mut{color:var(--mut)}
   </details>
   <div class="stat" style="margin-bottom:12px"><b id="mat-total">$0</b><span>Total estimado por comprar</span></div>
   <div id="materiales-lista"></div>
+  <h3>📋 Catálogo de precios <small class="mut">(referencia 08/12/2026)</small></h3>
+  <p class="sub">Tus 25 materiales de la planilla. El <b>precio unitario</b> es por metro o por unidad según la presentación; el <b>precio de referencia</b> es el de la presentación completa (ej.: rollo de 100 m).</p>
+  <input class="search" id="cat-buscar" placeholder="Buscar material, categoría o uso…" oninput="renderCatalogo()">
+  <div class="row" id="cat-filtros" style="margin-bottom:10px"></div>
+  <div id="catalogo-lista"></div>
 </section>
 
 <!-- NOTAS -->
@@ -286,6 +325,35 @@ small.mut{color:var(--mut)}
   </div>
 
   <div class="card">
+    <h4 style="margin:0 0 6px">📋 Google Tasks — tus tareas en Google</h4>
+    <div id="aj-gtasks-estado" class="meta">Cargando…</div>
+    <div style="height:10px"></div>
+    <label class="flabel">Client ID de OAuth (tipo Android) de tu proyecto de Google</label>
+    <input id="aj-gclient" placeholder="xxxxxxxx.apps.googleusercontent.com" onchange="guardarGClient(this.value)">
+    <div class="meta">SHA-1 de esta app (para registrar en Google Cloud): <b id="aj-sha1">—</b></div>
+    <div style="height:8px"></div>
+    <div class="row">
+      <button class="btn" onclick="conectarGoogleTasks()">Conectar Google</button>
+      <button class="btn ghost" onclick="sincronizarGTareas()">⟳ Sincronizar ahora</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn danger" onclick="desconectarGoogleTasks()">Desconectar</button>
+    </div>
+    <label class="flabel" style="margin-top:10px">Lista de Google Tasks a usar</label>
+    <select id="aj-glist" onchange="guardarGList(this.value)"><option value="">Se elige/crea al sincronizar</option></select>
+    <details style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">Cómo activar Google Tasks (una sola vez, 3 minutos)</summary>
+      <ol style="line-height:1.55;font-size:14px">
+        <li>En <b>console.cloud.google.com</b> creá (o elegí) un proyecto.</li>
+        <li><b>APIs y servicios → Biblioteca</b>: buscá <b>Google Tasks API</b> y activá.</li>
+        <li><b>Pantalla de consentimiento OAuth</b>: tipo External, tu mail como correo, y agregate como <b>usuario de prueba</b>.</li>
+        <li><b>Credenciales → Crear ID de cliente OAuth → Android</b>: paquete <b>com.dario.electricista</b> y la <b>SHA-1</b> de arriba.</li>
+        <li>Pegá el <b>Client ID</b> acá, tocá <b>Conectar Google</b>, iniciá sesión y aceptá. Después, <b>Sincronizar ahora</b>.</li>
+      </ol>
+    </details>
+    <small class="mut">La sincronización sube tus tareas a Google Tasks y baja las que crees allá. Vencimientos viajan como fecha; hora/recordatorio quedan en esta app (para eso está Google Calendar). En esta primera versión, borrar una tarea acá no la borra allá.</small>
+  </div>
+
+  <div class="card">
     <h4 style="margin:0 0 6px">⏰ Recordatorios y notificaciones</h4>
     <div id="aj-notif-estado" class="meta">Cargando…</div>
     <div class="row" style="margin-top:8px">
@@ -296,6 +364,12 @@ small.mut{color:var(--mut)}
       <button class="btn ghost" onclick="abrirBateria()">Batería: sin restricción</button>
       <button class="btn ghost" onclick="abrirAlarmasExactas()">Alarmas exactas</button>
     </div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="flabel">Recordatorio insistente: repetir cada (min)</label><select id="aj-ins-cada" onchange="guardarInsistente()"><option>5</option><option>10</option><option>15</option><option>30</option></select></div>
+      <div><label class="flabel">hasta (veces)</label><select id="aj-ins-veces" onchange="guardarInsistente()"><option>2</option><option>4</option><option>6</option><option>10</option></select></div>
+    </div>
+    <small class="mut">Con el botón 🔂 de una tarea, el aviso se repite con este ritmo hasta que la taches. En la notificación también podés <b>Posponer 10 min</b> o marcarla <b>Hecha</b> sin abrir la app.</small>
+    <div style="height:6px"></div>
     <small class="mut">Muchos teléfonos ahorran batería y retrasan los avisos (o no los muestran). Estas opciones dejan a esta app fuera de ese ahorro.</small>
   </div>
 
@@ -317,6 +391,15 @@ small.mut{color:var(--mut)}
   </div>
 
   <div class="card">
+    <h4 style="margin:0 0 6px">📋 Plantillas de obra</h4>
+    <p class="sub">Checklists para crear trabajos tipo en un toque (en Trabajos → Trabajo manual). Vienen de ejemplo: tablero, tomas, revisión y mantenimiento.</p>
+    <input id="aj-plantilla-nombre" placeholder="Nombre de la plantilla nueva">
+    <textarea id="aj-plantilla-subs" placeholder="Un paso por línea…&#10;ej.: Desconectar y verificar cero tensión&#10;Tablero nuevo con térmicas"></textarea>
+    <button class="btn ghost" onclick="guardarPlantillaNueva()">＋ Guardar plantilla</button>
+    <div id="aj-plantillas" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
     <h4 style="margin:0 0 6px">💾 Respaldo de datos</h4>
     <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto acá e importá.</p>
     <button class="btn ghost" onclick="exportarDatos()" style="margin-bottom:10px">Exportar respaldo</button>
@@ -326,7 +409,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.2</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.4</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -343,10 +426,12 @@ small.mut{color:var(--mut)}
       <li>En WhatsApp, mantené apretado el mensaje del cliente y tocá <b>Compartir</b> → elegí <b>Darío Electricista</b>.</li>
       <li>La app abre el trabajo ya cargado: revisá cliente, teléfono y fecha, y tocá <b>Crear trabajo</b>. También podés pegar el texto a mano en la pestaña Trabajos.</li>
       <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
+      <li><b>Chat completo:</b> en WhatsApp, ⋮ → Más → <b>Exportar chat</b> activando “Adjuntar archivos multimedia”. En <b>Trabajos → Importar chat exportado</b> podés cargar el archivo procesado (novedades.json, con audios transcriptos y contexto armados por Groq) o el <b>_chat.txt</b> suelto del zip. El trabajo guarda todo el historial 💬 y, si el cliente ya tiene un trabajo abierto, se fusiona ahí sin duplicar.</li>
     </ol>
     <h4>📋 Presupuestar y cobrar</h4>
     <ol>
-      <li>En <b>Presupuestos</b> cargá ítems y mano de obra. Se arma solo el texto para enviar.</li>
+      <li>En <b>Presupuestos</b> cargá ítems y mano de obra. Se arma solo el texto para enviar. Con <b>📋 Traer del catálogo</b> buscás un material y se carga solo con su precio unitario de referencia (08/12/2026); después ajustás cantidad y precio.</li>
+      <li>En <b>Materiales</b> tenés tu lista de compras y, abajo, el <b>catálogo de precios</b> con tus 25 materiales por categoría: botón <b>＋ A compras</b> lo suma a la lista o <b>＄ A presupuesto</b> lo lleva como ítem.</li>
       <li>Tocá <b>Enviar por WhatsApp</b> o <b>Ver texto</b> para copiarlo.</li>
       <li>Cuando acepta, marcá el presupuesto como <b>Aprobado</b>. En <b>Cobros</b> registrás cada pago (parcial o total) y ves cuánto falta.</li>
     </ol>
@@ -373,6 +458,15 @@ small.mut{color:var(--mut)}
       <li>En cada trabajo, <b>▶ Cronómetro</b> registra tus horas en obra. Quedan en el trabajo y en <b>Cobros → Horas trabajadas</b>.</li>
       <li>En Presupuestos cargá tu <b>precio por hora</b> una vez: el botón <b>⏱ Horas del trabajo</b> calcula la mano de obra sola.</li>
     </ol>
+    <h4>✅ Tareas GTD, recurrencias y Google Tasks</h4>
+    <ol>
+      <li>Estados de tarea: <b>📥 Bandeja, ✅ Próxima, ⏳ Esperando, 🌙 Algún día</b> (selector en cada tarjeta). La captura rápida sin fecha ni contexto entra a Bandeja.</li>
+      <li><b>🎯 Enfocar</b> en Hoy te muestra solo las próximas acciones del contexto que elegís (@obra, @compras…).</li>
+      <li>Repetir: cada X <b>días/semanas/meses</b>, días puntuales (lun,mie,vie), desde vencimiento o desde que terminás, con fin tras X veces. En el texto: “cada 3 días”.</li>
+      <li>🔂 recordatorio insistente: avisa cada 15 min (configurable) hasta que taches. En la notificación: <b>Posponer 10 min</b> o <b>✓ Hecha</b>.</li>
+      <li><b>Google Tasks</b>: en Ajustes está la guía de 3 minutos para conectar tu cuenta. <b>Sincronizar ahora</b> sube/baja tus tareas a tu Google Tasks.</li>
+      <li><b>🧭 Revisión semanal guiada</b> (en Hoy): bandeja, vencidas, próximos pasos y presupuestos esperando respuesta, paso a paso.</li>
+    </ol>
     <h4>📝 Notas estilo Obsidian</h4>
     <ol>
       <li>Guardá notas de obra, clientes, proveedores: <b>#etiquetas</b> para encontrarlas y <b>[[enlaces]]</b> entre notas.</li>
@@ -398,6 +492,7 @@ small.mut{color:var(--mut)}
 <div class="modal" id="modal">
   <div class="box">
     <h3 id="modal-titulo" style="margin-top:0">Texto</h3>
+    <div id="modal-extra"></div>
     <pre class="wa" id="modal-texto"></pre>
     <div class="row">
       <button class="btn" onclick="copiarModal()">Copiar</button>
@@ -410,7 +505,36 @@ small.mut{color:var(--mut)}
 
 <script>
 var KEY='dario_electricista_v1';
-var DB=null, selDia=null, calCursor=null, filtroTrab='Todos', filtroProy='Todos', filtroCtx='Todos', notaEditId=null, modalTel='';
+var DB=null, selDia=null, calCursor=null, filtroTrab='Todos', filtroProy='Todos', filtroCtx='Todos', filtroCat='Todos', filtroEstado='Todos', vistaTrabajos='lista', notaEditId=null, modalTel='';
+window.gcalCache=[];
+/* Catálogo de materiales (planilla "Seguimiento de Materiales Eléctricos - Precios ARS", 08/12/2026) */
+var CATALOGO=[
+{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 1.5 mm² (Trefilcon / IRAM, colores varios)", "pres": "Rollo 100 m", "ref": 55895.0, "unitario": 558.95, "fuente": "ComparaYa", "uso": "Circuitos de iluminación y retornos"},
+{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Luz Desing / IRAM 2183, marrón/celeste/verde-amarillo)", "pres": "Rollo 100 m", "ref": 101381.0, "unitario": 1013.81, "fuente": "Luz Desing", "uso": "Circuitos de tomas generales (Rina y Ángel, Nina, Cafetería)"},
+{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Prysmian Pack x3 rollos 50m = 150m total)", "pres": "Pack 150 m (3x50 m)", "ref": 161100.0, "unitario": 1074.0, "fuente": "Mercado Libre", "uso": "Recableado completo (fase, neutro, tierra)"},
+{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 4 mm² (Trefilcon)", "pres": "Rollo 100 m", "ref": 151856.0, "unitario": 1518.56, "fuente": "ComparaYa", "uso": "Líneas dedicadas (Aire acondicionado, termotanque, cocina)"},
+{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 6 mm² (marrón/celeste/verde-amarillo)", "pres": "Por metro", "ref": 2500.0, "unitario": 2500.0, "fuente": "Presupuesto propio (Documento dario diaz gonzalez.pdf)", "uso": "Alimentación tablero principal / acometida"},
+{"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x4 mm² (Fexpa)", "pres": "Rollo 30 m", "ref": 65500.0, "unitario": 2183.33, "fuente": "Mercado Libre", "uso": "Derivaciones exteriores e independizaciones (Nina)"},
+{"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x6 mm² (por metro)", "pres": "Por metro", "ref": 2150.0, "unitario": 2150.0, "fuente": "Mercado Libre", "uso": "Alimentación exterior / cafetería / locales"},
+{"cat": "Cables y Conductores", "nombre": "Cable tipo taller (TPR) 3x1.5 mm² (Condunova normalizado)", "pres": "Rollo 100 m", "ref": 215622.0, "unitario": 2156.22, "fuente": "Mercado Libre", "uso": "Iluminación exterior y conexiones móviles"},
+{"cat": "Cables y Conductores", "nombre": "Cable paralelo bipolar 2x2.5 mm² (Argencable)", "pres": "Rollo 100 m", "ref": 68801.0, "unitario": 688.01, "fuente": "Mercado Libre", "uso": "Tendidos auxiliares y luminarias (Jorgelina)"},
+{"cat": "Cables y Conductores", "nombre": "Cable concéntrico 2x6 mm²", "pres": "Por metro", "ref": 2300.0, "unitario": 2300.0, "fuente": "Nota propia (Cable concéntrico - Google Keep)", "uso": "Acometidas monofásicas desde pilar/medidor"},
+{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 16A (SICA)", "pres": "Unidad", "ref": 8976.0, "unitario": 8976.0, "fuente": "Mercado Libre", "uso": "Protección circuito iluminación / tomas"},
+{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 20A Curva C (SICA)", "pres": "Unidad", "ref": 8396.0, "unitario": 8396.0, "fuente": "Mercado Libre", "uso": "Protección circuito tomas generales"},
+{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 25A 3kA (SICA)", "pres": "Unidad", "ref": 8218.0, "unitario": 8218.0, "fuente": "Mercado Libre", "uso": "Corte general / aire acondicionado / heladeras"},
+{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 40A (SICA)", "pres": "Unidad", "ref": 12281.0, "unitario": 12281.0, "fuente": "Mercado Libre", "uso": "Protección principal de tablero"},
+{"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (SICA)", "pres": "Unidad", "ref": 42338.0, "unitario": 42338.0, "fuente": "ComparaYa", "uso": "Protección diferencial en tableros residenciales/comerciales"},
+{"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (Schneider Easy9)", "pres": "Unidad", "ref": 72499.0, "unitario": 72499.0, "fuente": "Mercado Libre", "uso": "Tableros comerciales / clientes que piden primera marca"},
+{"cat": "Protecciones y Tableros", "nombre": "Tablero de embutir 4 bocas DIN", "pres": "Unidad", "ref": 9500.0, "unitario": 9500.0, "fuente": "Presupuesto propio (Documento dario diaz gonzalez.pdf)", "uso": "Tableros secundarios / acometidas"},
+{"cat": "Protecciones y Tableros", "nombre": "Jabalina puesta a tierra 1/2\" x 1.5 m con tomacable (Metalli)", "pres": "Unidad", "ref": 17000.0, "unitario": 17000.0, "fuente": "Mercado Libre", "uso": "Puesta a tierra reglamentaria en acometidas y tableros"},
+{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caño corrugado ignífugo blanco 3/4\" (Genrod)", "pres": "Rollo 25 m", "ref": 15890.0, "unitario": 635.6, "fuente": "Mercado Libre", "uso": "Canalización embutida en obra gruesa (Rina y Ángel)"},
+{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja rectangular 5x10 cm chapa semipesada", "pres": "Unidad", "ref": 700.0, "unitario": 700.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Alojamiento de tomas y teclas embutidos"},
+{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja octogonal chica/mediana chapa semipesada", "pres": "Unidad", "ref": 750.0, "unitario": 750.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Centros de luz y apliques"},
+{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Conectores de caño 3/4\" PVC", "pres": "Unidad", "ref": 180.0, "unitario": 180.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Vinculación de caños corrugados a cajas"},
+{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja de paso / derivación estanca IP65 10x10x6 cm (Romax)", "pres": "Unidad", "ref": 3133.0, "unitario": 3133.0, "fuente": "Electro Schurman", "uso": "Empalmes exteriores, patio, cámaras y bajo mesada (Vosilka)"},
+{"cat": "Módulos, Tomas y Accesorios", "nombre": "Módulo tomacorriente doble 10A Jeluz Platinum blanco", "pres": "Unidad", "ref": 3238.0, "unitario": 3238.0, "fuente": "Juma Electric", "uso": "Armado de bocas de toma en obra fina"},
+{"cat": "Módulos, Tomas y Accesorios", "nombre": "Fotocélula / fotocontrol exterior 10A 3 cables (Metaplast)", "pres": "Unidad", "ref": 10200.0, "unitario": 10200.0, "fuente": "Tecnopoint", "uso": "Iluminación exterior automática (frentes, patios, carteles)"}
+];
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -496,13 +620,53 @@ function renderHoy(){
   var ult=DB.trabajos.slice(0,3),h2='';
   ult.forEach(function(t){h2+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+fechaEs(t.fecha)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
   $('hoy-trabajos').innerHTML=h2||'<div class="empty">Todavía no hay trabajos cargados.</div>';
+  renderPlanHoy();renderEnfocar();
 }
 /* ---------- Tareas ---------- */
+function estadoGTD(t){
+  if(t.estadoGTD)return t.estadoGTD;
+  if(t.hecha)return 'next';
+  if(t.fecha||t.hora||(t.contextos&&t.contextos.length)||t.proyecto)return 'next';
+  return 'inbox';
+}
+function etiquetaEstadoGTD(e){return {inbox:'📥 Bandeja',next:'✅ Próxima acción',waiting:'⏳ Esperando',someday:'🌙 Algún día'}[e]||''}
+function selectEstadoGTD(t){
+  var cur=estadoGTD(t),vals=['inbox','next','waiting','someday'],h='<select style="margin:6px 0 0;max-width:230px;padding:7px 10px;font-size:13px" onchange="cambiarEstadoGTD(\''+t.id+'\',this.value)">';
+  vals.forEach(function(v){h+='<option value="'+v+'"'+(v===cur?' selected':'')+'>'+etiquetaEstadoGTD(v)+'</option>'});
+  return h+'</select>';
+}
+function cambiarEstadoGTD(id,v){DB.tareas.forEach(function(t){if(t.id===id){t.estadoGTD=v;t.updatedAt=Date.now()}});save();renderAll()}
+function moverTarea(id,dir){
+  for(var i=0;i<DB.tareas.length;i++){
+    if(DB.tareas[i].id===id){
+      var j=i+dir;
+      if(j<0||j>=DB.tareas.length)return;
+      var tmp=DB.tareas[i];DB.tareas[i]=DB.tareas[j];DB.tareas[j]=tmp;
+      break;
+    }
+  }
+  save();renderTareas();renderHoy();
+}
+function normalizarRecurrencia(t){
+  if(t.recorrencia)return t.recorrencia;
+  if(t.repeat==='semanal')return {cada:1,unidad:'semanas',desde:'vencimiento',diasSemana:[],veces:0};
+  if(t.repeat==='mensual')return {cada:1,unidad:'meses',desde:'vencimiento',diasSemana:[],veces:0};
+  return null;
+}
+function etiquetaRecurrencia(t){
+  var r=normalizarRecurrencia(t);if(!r)return '';
+  var txt='🔁 cada '+ (r.cada||1) +' '+r.unidad;
+  if(r.desde==='finalizacion')txt+=' tras terminar';
+  return txt;
+}
+function isoMasDias(iso,dias){var p=String(iso).split('-');var d=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));d.setDate(d.getDate()+dias);return isoOf(d)}
 function metaTarea(t){
   var p=[t.fecha?fechaEs(t.fecha)+(t.hora?' '+t.hora:''):'sin fecha'];
   if(t.remindAt)p.push('⏰ '+horaDeMs(t.remindAt));
   if(Number(t.estMin)>0)p.push('⌛ ~'+fmtDurMin(t.estMin));
-  if(t.repeat)p.push('🔁 '+t.repeat);
+  var etR=etiquetaRecurrencia(t);if(etR)p.push(etR);
+  if(estadoGTD(t)!=='next')p.push(etiquetaEstadoGTD(estadoGTD(t)));
+  if(t.insistente)p.push('🔂 insistente');
   (t.contextos||[]).forEach(function(c){p.push('@'+c)});
   (t.tags||[]).forEach(function(c){p.push('#'+c)});
   if(t.proyecto)p.push('+'+t.proyecto);
@@ -513,11 +677,13 @@ function tareaHTML(t,full){
   full=(full!==false);
   var btns='';
   if(full){
+    btns+='<button class="sbtn" title="Subir orden" onclick="moverTarea(\''+t.id+'\',-1)">↑</button><button class="sbtn" title="Bajar orden" onclick="moverTarea(\''+t.id+'\',1)">↓</button>';
+    btns+='<button class="sbtn" title="Recordatorio insistente (repite hasta que la taches)" onclick="toggleInsistente(\''+t.id+'\')">'+(t.insistente?'🔂 Sí':'🔂')+'</button>';
     btns+='<button class="sbtn" title="Recordatorio" onclick="toggleRecordatorio(\''+t.id+'\')">'+(t.remindAt?'⏰ Sí':'⏰')+'</button>';
     btns+='<button class="sbtn" title="Agregar a Google Calendar" onclick="addTareaAGCal(\''+t.id+'\')">📅</button>';
   }
   btns+='<button class="iconbtn" onclick="borrarTarea(\''+t.id+'\')">🗑</button>';
-  var h='<div class="listrow"><div class="chk '+(t.hecha?'done':'')+'" onclick="toggleTarea(\''+t.id+'\')">✓</div><div class="grow"><div class="t '+(t.hecha?'done-t':'')+'">'+esc(t.texto)+'</div><div class="m">'+esc(metaTarea(t))+'</div></div>'+btns+'</div>';
+  var h='<div class="listrow"><div class="chk '+(t.hecha?'done':'')+'" onclick="toggleTarea(\''+t.id+'\')">✓</div><div class="grow"><div class="t '+(t.hecha?'done-t':'')+'">'+esc(t.texto)+'</div><div class="m">'+esc(metaTarea(t))+'</div>'+(full?selectEstadoGTD(t):'')+'</div>'+btns+'</div>';
   if(full){
     (t.subtareas||[]).forEach(function(s,i){
       h+='<div class="listrow" style="margin-left:18px;margin-top:-4px"><div class="chk '+(s.hecha?'done':'')+'" onclick="toggleSub(\''+t.id+'\','+i+')">✓</div><div class="grow"><div class="t '+(s.hecha?'done-t':'')+'" style="font-weight:600;font-size:14px">'+esc(s.texto)+'</div></div></div>';
@@ -533,11 +699,21 @@ function renderTareas(){
   var fh='';
   ctxs.forEach(function(c){fh+='<button class="sbtn '+(filtroCtx===c?'on':'')+'" onclick="filtroCtx=\''+esc(c)+'\';renderTareas()">'+(c==='Todos'?'Todos':'@'+esc(c))+'</button>'});
   var fc=$('filtros-contexto');if(fc)fc.innerHTML=fh;
-  var lista=DB.tareas.filter(function(t){return filtroCtx==='Todos'||(t.contextos||[]).indexOf(filtroCtx)>-1});
+  var estadosGTD=['Todos','inbox','next','waiting','someday','hechas'];
+  if(estadosGTD.indexOf(filtroEstado)<0)filtroEstado='Todos';
+  var eh='';
+  estadosGTD.forEach(function(e){var lab=e==='Todos'?'Todas':(e==='hechas'?'Hechas':etiquetaEstadoGTD(e));eh+='<button class="sbtn '+(filtroEstado===e?'on':'')+'" onclick="filtroEstado=\''+e+'\';renderTareas()">'+lab+'</button>'});
+  var fe=$('filtros-estado');if(fe)fe.innerHTML=eh;
+  var lista=DB.tareas.filter(function(t){
+    if(filtroCtx!=='Todos'&&(t.contextos||[]).indexOf(filtroCtx)<0)return false;
+    if(filtroEstado==='hechas')return t.hecha;
+    if(t.hecha)return false;
+    return filtroEstado==='Todos'||estadoGTD(t)===filtroEstado;
+  });
   $('tareas-lista').innerHTML=lista.map(function(t){return tareaHTML(t,true)}).join('')||'<div class="empty">No hay tareas acá. Agregá una desde Hoy o desde un día del calendario.</div>';
 }
 function nuevaTareaDesde(p,extra){
-  var t={id:uid(),texto:p.texto,fecha:p.fecha,hora:p.hora||'',remindAt:p.remindAt||0,estMin:p.estMin||0,contextos:p.contextos||[],tags:p.tags||[],proyecto:p.proyecto||'',repeat:'',subtareas:[],hecha:false,creada:Date.now()};
+  var t={id:uid(),texto:p.texto,fecha:p.fecha,hora:p.hora||'',remindAt:p.remindAt||0,estMin:p.estMin||0,contextos:p.contextos||[],tags:p.tags||[],proyecto:p.proyecto||'',repeat:'',recorrencia:p.recorrencia||null,recQuedan:0,estadoGTD:p.estadoGTD||'',insistente:false,googleId:'',googleSeenUpdated:'',updatedAt:Date.now(),subtareas:[],hecha:false,creada:Date.now()};
   if(extra)for(var k in extra)t[k]=extra[k];
   DB.tareas.unshift(t);
   if(t.remindAt)scheduleTareaReminder(t);
@@ -546,6 +722,7 @@ function nuevaTareaDesde(p,extra){
 function agregarTareaRapida(){
   var v=$('tarea-rapida').value.trim();if(!v){toast('Escribí la tarea primero');return}
   var p=parseCaptura(v,hoyISO());
+  p.estadoGTD=(!p.explicita&&!p.contextos.length&&!p.proyecto&&!p.hora)?'inbox':'next';
   nuevaTareaDesde(p);
   $('tarea-rapida').value='';save();renderAll();
   toast('Tarea agregada ✓ '+fechaEs(p.fecha)+(p.remindAt?' ⏰ '+horaDeMs(p.remindAt):''));
@@ -554,24 +731,60 @@ function toggleTarea(id){
   DB.tareas.forEach(function(t){
     if(t.id===id){
       t.hecha=!t.hecha;
-      if(t.hecha){cancelTareaReminder(id);if(t.repeat)spawnRepeat(t)}
+      t.updatedAt=Date.now();
+      if(t.hecha){cancelTareaReminder(id);if(normalizarRecurrencia(t))spawnRepeat(t)}
     }
   });
   save();renderAll();
 }
 function spawnRepeat(t){
-  var base=(t.fecha||hoyISO()).split('-');
-  var d=new Date(parseInt(base[0],10),parseInt(base[1],10)-1,parseInt(base[2],10));
-  if(t.repeat==='semanal')d.setDate(d.getDate()+7);
-  else if(t.repeat==='mensual')d.setMonth(d.getMonth()+1);
-  else return;
+  var rec=normalizarRecurrencia(t);if(!rec)return;
+  if(rec.veces>0){
+    var q0=Number(t.recQuedan);
+    if(!isFinite(q0)||q0<=0)q0=rec.veces;
+    if(q0<=1)return;
+  }
+  var baseISO=(rec.desde==='finalizacion')?hoyISO():(t.fecha||hoyISO());
+  var bp=baseISO.split('-');
+  var d=new Date(parseInt(bp[0],10),parseInt(bp[1],10)-1,parseInt(bp[2],10));
+  if(rec.unidad==='dias'){
+    d.setDate(d.getDate()+(parseInt(rec.cada,10)||1));
+  }else if(rec.unidad==='semanas'){
+    if(rec.diasSemana&&rec.diasSemana.length){
+      var cand=new Date(d.getTime()),found=false;
+      for(var i=0;i<14;i++){cand.setDate(cand.getDate()+1);if(rec.diasSemana.indexOf(cand.getDay())>-1){found=true;break}}
+      if(found){
+        var extraSem=parseInt(rec.cada,10)||1;
+        if(extraSem>1)cand.setDate(cand.getDate()+(extraSem-1)*7);
+        d=cand;
+      }else d.setDate(d.getDate()+7*(parseInt(rec.cada,10)||1));
+    }else d.setDate(d.getDate()+7*(parseInt(rec.cada,10)||1));
+  }else if(rec.unidad==='meses'){
+    d.setMonth(d.getMonth()+(parseInt(rec.cada,10)||1));
+  }else return;
+  var nISO=isoOf(d);
+  if(rec.finFecha&&nISO>rec.finFecha)return;
   var n=JSON.parse(JSON.stringify(t));
-  n.id=uid();n.hecha=false;n.fecha=isoOf(d);n.creada=Date.now();
+  n.id=uid();n.hecha=false;n.fecha=nISO;n.creada=Date.now();n.updatedAt=Date.now();
+  n.googleId='';n.googleSeenUpdated='';
+  if(rec.veces>0){
+    var q1=Number(t.recQuedan);
+    if(!isFinite(q1)||q1<=0)q1=rec.veces;
+    n.recQuedan=q1-1;
+  }
   (n.subtareas||[]).forEach(function(s){s.hecha=false});
-  if(t.hora){var hp=t.hora.split(':');var dd=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(hp[0],10)||9,parseInt(hp[1],10)||0,0,0);n.remindAt=dd.getTime()}
+  n.insistente=false;
+  if(t.hora||n.remindAt)n.remindAt=msDesdeISO(nISO,t.hora||horaDeMs(n.remindAt||Date.now()));
   else n.remindAt=0;
   DB.tareas.unshift(n);
   if(n.remindAt)scheduleTareaReminder(n);
+}
+function leerRecurrenciaForm(){
+  var unidad=$('a-rec-unidad').value;
+  if(!unidad)return null;
+  var dias=[],mapa={'domingo':0,'dom':0,'lunes':1,'lun':1,'martes':2,'mar':2,'miércoles':3,'miercoles':3,'mié':3,'mie':3,'jueves':4,'jue':4,'viernes':5,'vie':5,'sábado':6,'sabado':6,'sáb':6,'sab':6};
+  String($('a-rec-dias').value||'').toLowerCase().split(/[^a-záéíóúñ]+/).forEach(function(w){if(w in mapa&&dias.indexOf(mapa[w])<0)dias.push(mapa[w])});
+  return {cada:parseInt($('a-rec-cada').value,10)||1,unidad:unidad,desde:$('a-rec-desde').value||'vencimiento',diasSemana:dias,veces:parseInt($('a-rec-veces').value,10)||0};
 }
 function borrarTarea(id){cancelTareaReminder(id);DB.tareas=DB.tareas.filter(function(t){return t.id!==id});save();renderAll()}
 function addSubtarea(id){
@@ -582,9 +795,51 @@ function addSubtarea(id){
 }
 function toggleSub(id,i){DB.tareas.forEach(function(t){if(t.id===id&&(t.subtareas||[])[i])t.subtareas[i].hecha=!t.subtareas[i].hecha});save();renderAll()}
 function scheduleTareaReminder(t){
-  try{if(window.AndroidBridge&&t.remindAt&&t.remindAt>Date.now()&&!t.hecha)AndroidBridge.setReminder(t.id,t.remindAt,t.texto)}catch(e){}
+  cancelTareaReminder(t.id);
+  try{
+    if(!window.AndroidBridge||!t.remindAt||t.remindAt<=Date.now()||t.hecha)return;
+    AndroidBridge.setReminder(t.id,t.remindAt,t.texto);
+    if(t.insistente){
+      var cada=(Number(t.insCada)||Number(DB.insCada)||15)*60000;
+      var veces=Number(t.insVeces)||Number(DB.insVeces)||4;
+      for(var i=1;i<veces;i++){
+        AndroidBridge.setReminder(t.id+'_'+i,t.remindAt+i*cada,t.texto);
+      }
+    }
+  }catch(e){}
 }
-function cancelTareaReminder(id){try{if(window.AndroidBridge)AndroidBridge.cancelReminder(id)}catch(e){}}
+function cancelTareaReminder(id){
+  try{
+    if(!window.AndroidBridge)return;
+    AndroidBridge.cancelReminder(id);
+    for(var i=1;i<=12;i++)AndroidBridge.cancelReminder(id+'_'+i);
+  }catch(e){}
+}
+function toggleInsistente(id){
+  var t=null;DB.tareas.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  if(!t.remindAt){
+    var ms=msDesdeISO(t.fecha||hoyISO(),t.hora||'09:00');
+    if(ms<=Date.now()){toast('Poné una fecha/hora futura a la tarea primero (⏰)');return}
+    t.remindAt=ms;if(!t.hora)t.hora=horaDeMs(ms);
+  }
+  t.insistente=!t.insistente;
+  if(t.insistente){
+    t.insCada=Number(DB.insCada)||15;t.insVeces=Number(DB.insVeces)||4;
+    t.updatedAt=Date.now();
+    scheduleTareaReminder(t);
+    toast('🔂 Avisará cada '+t.insCada+' min, hasta '+t.insVeces+' veces');
+  }else{
+    t.updatedAt=Date.now();
+    scheduleTareaReminder(t);
+    toast('Insistencia apagada: queda el recordatorio simple');
+  }
+  save();renderAll();
+}
+function guardarInsistente(){
+  DB.insCada=parseInt($('aj-ins-cada').value,10)||15;
+  DB.insVeces=parseInt($('aj-ins-veces').value,10)||4;
+  save();toast('🔂 Cada '+DB.insCada+' min × '+DB.insVeces+' veces');
+}
 function toggleRecordatorio(id){
   var t=null;DB.tareas.forEach(function(x){if(x.id===id)t=x});if(!t)return;
   if(t.remindAt){t.remindAt=0;cancelTareaReminder(id);toast('Recordatorio apagado')}
@@ -623,7 +878,7 @@ function renderDia(){
   DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
   DB.tareas.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+=tareaHTML(t)});
   $('dia-lista').innerHTML=html||'<div class="empty">Nada cargado este día.</div>';
-  $('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-repeat').value='';
+  $('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-estado').value='';$('a-rec-cada').value='1';$('a-rec-unidad').value='';$('a-rec-desde').value='vencimiento';$('a-rec-dias').value='';$('a-rec-veces').value='';
 }
 /* ---------- Trabajos ---------- */
 function parseWhatsApp(){
@@ -663,7 +918,8 @@ function crearTareaDia(){
   var dtl=$('a-hora').value;
   if(dtl){p.fecha=dtl.slice(0,10);p.hora=dtl.slice(11,16);p.remindAt=new Date(dtl).getTime()}
   var est=parseInt($('a-est').value,10);if(est>0)p.estMin=est;
-  nuevaTareaDesde(p,{repeat:$('a-repeat').value||''});
+  var recForm=leerRecurrenciaForm();
+  nuevaTareaDesde(p,{recorrencia:recForm,recQuedan:(recForm&&recForm.veces)||0,estadoGTD:$('a-estado').value||''});
   save();renderAll();toast('Tarea agregada ✓ '+fechaEs(p.fecha)+(p.remindAt?' ⏰ '+horaDeMs(p.remindAt):''));
 }
 var ESTADOS_TRABAJO=['Nuevo','Presupuestado','Aprobado','En obra','Terminado','Cobrado'];
@@ -685,6 +941,10 @@ function trabajoPresupuesto(tid){
 }
 function renderTrabajos(){
   renderFiltros();
+  var blv=$('vista-lista-btn'),btv=$('vista-tablero-btn');
+  if(blv)blv.className='sbtn'+(vistaTrabajos==='tablero'?'':' on');
+  if(btv)btv.className='sbtn'+(vistaTrabajos==='tablero'?' on':'');
+  if(vistaTrabajos==='tablero'){renderTableroTrabajos();return}
   var lista=DB.trabajos.filter(function(t){return (filtroTrab==='Todos'||t.estado===filtroTrab)&&(filtroProy==='Todos'||t.proyecto===filtroProy)});
   if(!lista.length){$('trabajos-lista').innerHTML='<div class="empty">No hay trabajos acá todavía.<br>El primero entra por WhatsApp 💬</div>';return}
   var h='';
@@ -693,7 +953,7 @@ function renderTrabajos(){
     var ops='';ESTADOS_TRABAJO.forEach(function(e){ops+='<option '+(t.estado===e?'selected':'')+'>'+e+'</option>'});
     var pre=trabajoPresupuesto(t.id),meta='';
     if(pre)meta=fmt(totalPresu(pre))+' · saldo '+fmt(saldoPresu(pre));
-    var metaExtra=(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'');
+    var metaExtra=(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'')+((Array.isArray(t.historial)&&t.historial.length)?'<br>💬 Historial del chat: '+t.historial.length+' mensajes <button class="sbtn" onclick="verHistorialTrabajo(\''+t.id+'\')">Ver</button>':'')+((Array.isArray(t.checklist)&&t.checklist.length)?'<br>☑ Checklist: '+t.checklist.filter(function(c){return c.hecha}).length+'/'+t.checklist.length+' <button class="sbtn" onclick="verChecklistTrabajo(\''+t.id+'\')">Ver</button>':'');
     h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(t.titulo)+'</h4>'+badgeEstado(t.estado)+'</div>'
       +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
       +(t.nota?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(t.nota.slice(0,260))+'</div>':'')
@@ -794,7 +1054,15 @@ function renderPresupuestos(){
   });
   $('presupuestos-lista').innerHTML=h;
 }
-function cambiarEstadoPresu(id,e){DB.presupuestos.forEach(function(p){if(p.id===id)p.estado=e});save();renderAll()}
+function cambiarEstadoPresu(id,e){
+  DB.presupuestos.forEach(function(p){
+    if(p.id===id){
+      p.estado=e;
+      if(p.trabajoId)DB.trabajos.forEach(function(t){if(t.id===p.trabajoId){if(e==='Enviado')t.esperandoDesde=hoyISO();if(e==='Aprobado'||e==='Rechazado')t.esperandoDesde=''}});
+    }
+  });
+  save();renderAll();
+}
 function borrarPresupuesto(id){if(!confirm('¿Borrar este presupuesto?'))return;DB.presupuestos=DB.presupuestos.filter(function(p){return p.id!==id});DB.pagos=DB.pagos.filter(function(x){return x.presupuestoId!==id});save();renderAll()}
 function verPresuTexto(id){
   var p=null;DB.presupuestos.forEach(function(x){if(x.id===id)p=x});if(!p)return;
@@ -811,6 +1079,7 @@ function enviarPresuWA(id){
 /* ---------- Modal ---------- */
 function abrirModal(titulo,texto,wa){
   $('modal-titulo').textContent=titulo;$('modal-texto').textContent=texto;
+  var me=$('modal-extra');if(me)me.innerHTML='';
   var b=$('modal-wa');
   if(wa){b.style.display='';b.onclick=function(){if(!DB)return;window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(texto),'_blank');cerrarModal()}}else{b.style.display='none'}
   $('modal').classList.add('on');
@@ -878,6 +1147,64 @@ function crearMaterial(){
 }
 function toggleMaterial(id){DB.materiales.forEach(function(m){if(m.id===id)m.comprado=!m.comprado});save();renderMateriales();}
 function borrarMaterial(id){DB.materiales=DB.materiales.filter(function(m){return m.id!==id});save();renderMateriales()}
+/* ---------- Catálogo de materiales (precios de referencia) ---------- */
+function sinTildes(s){s=String(s||'').toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s.replace(/,/g,'.')}
+function textoContiene(hay,q){var toks=String(q||'').split(/\s+/);for(var i=0;i<toks.length;i++){if(toks[i]&&hay.indexOf(toks[i])<0)return false}return true}
+function cargarDatalistCatalogo(){
+  var dl=$('catalogo-datalist');if(!dl)return;
+  var h='';
+  CATALOGO.forEach(function(m){h+='<option value="'+esc(m.nombre)+'" label="'+esc(m.cat+' · '+fmt(m.unitario))+'"></option>'});
+  dl.innerHTML=h;
+}
+function setFiltroCat(c){filtroCat=c;renderCatalogo()}
+function renderCatalogoFiltrosChips(){
+  var el=$('cat-filtros');if(!el)return;
+  var cats=['Todos'];CATALOGO.forEach(function(m){if(cats.indexOf(m.cat)<0)cats.push(m.cat)});
+  var h='';
+  cats.forEach(function(c){h+='<button class="sbtn'+(filtroCat===c?' on':'')+'" onclick="setFiltroCat(\''+esc(c)+'\')">'+esc(c)+'</button>'});
+  el.innerHTML=h;
+}
+function renderCatalogo(){
+  renderCatalogoFiltrosChips();
+  var el=$('catalogo-lista');if(!el)return;
+  var q=sinTildes(($('cat-buscar')&&$('cat-buscar').value)||'');
+  var h='',n=0;
+  CATALOGO.forEach(function(m,idx){
+    if(filtroCat!=='Todos'&&m.cat!==filtroCat)return;
+    if(q&&!textoContiene(sinTildes(m.nombre+' '+m.cat+' '+m.uso+' '+m.fuente+' '+m.pres),q))return;
+    n++;
+    var unitTxt=(Math.round(m.unitario*100)!==Math.round(m.ref*100))?' · Unitario '+fmt(m.unitario):'';
+    h+='<div class="listrow"><div class="grow"><div class="t">'+esc(m.nombre)+'</div>'
+      +'<div class="m">'+esc(m.cat)+' · '+esc(m.pres)+'<br>Precio ref. <b>'+fmt(m.ref)+'</b>'+esc(unitTxt)+(m.fuente?' · '+esc(m.fuente):'')+(m.uso?'<br><small>'+esc(m.uso)+'</small>':'')+'</div>'
+      +'<div class="row" style="margin-top:8px"><button class="sbtn" onclick="agregarCompraCatalogo('+idx+')">＋ A compras</button><button class="sbtn" onclick="usarCatalogoEnPresupuesto('+idx+')">＄ A presupuesto</button></div>'
+      +'</div></div>';
+  });
+  el.innerHTML=h||'<div class="empty">Sin resultados para esa búsqueda.<br>Probá con otro nombre o categoría.</div>';
+}
+function agregarCompraCatalogo(idx){
+  var m=CATALOGO[idx];if(!m)return;
+  var nombre=m.pres&&m.pres!=='Unidad'?(m.nombre+' ('+m.pres+')'):m.nombre;
+  for(var i=0;i<DB.materiales.length;i++){if(DB.materiales[i].nombre===nombre&&!DB.materiales[i].comprado){toast('Ya está en tu lista de compras');go('materiales');return}}
+  DB.materiales.unshift({id:uid(),nombre:nombre,cant:1,precio:m.ref,prov:m.fuente||'',comprado:false});
+  save();renderMateriales();toast('＋ A compras: '+fmt(m.ref));
+}
+function usarCatalogoEnPresupuesto(idx){
+  var m=CATALOGO[idx];if(!m)return;
+  go('presupuestos');
+  addItemRow(m.nombre,'1',m.unitario);calcPre();
+  toast('Agregado al presupuesto · ajustá cantidad y precio');
+}
+function agregarItemCatalogo(){
+  var inp=$('p-cat-buscar');if(!inp)return;
+  var q=sinTildes(inp.value.trim());if(!q){toast('Buscá primero un material del catálogo');return}
+  var found=null;
+  CATALOGO.forEach(function(m){if(!found&&sinTildes(m.nombre)===q)found=m});
+  if(!found)CATALOGO.forEach(function(m){if(!found&&textoContiene(sinTildes(m.nombre+' '+m.cat+' '+m.pres+' '+m.uso),q))found=m});
+  if(!found){toast('No lo encontré en el catálogo. Elegilo de la lista');return}
+  addItemRow(found.nombre,'1',found.unitario);calcPre();
+  inp.value='';inp.focus();
+  toast('＋ '+found.nombre+' · '+fmt(found.unitario));
+}
 /* ---------- Notas (estilo Obsidian) ---------- */
 function mdLite(texto){
   var h=esc(texto);
@@ -974,7 +1301,7 @@ function updateCronos(){
   }
 }
 function parseCaptura(txt,baseISO){
-  var out={texto:String(txt||'').trim(),fecha:baseISO||hoyISO(),hora:'',remindAt:0,estMin:0,contextos:[],tags:[],proyecto:''};
+  var out={texto:String(txt||'').trim(),fecha:baseISO||hoyISO(),hora:'',remindAt:0,estMin:0,contextos:[],tags:[],proyecto:'',explicita:false,recorrencia:null,estadoGTD:''};
   var base=baseISO||hoyISO();
   function addDias(iso,n){var p=iso.split('-');var d=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));d.setDate(d.getDate()+n);return isoOf(d)}
   var m=out.texto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
@@ -990,6 +1317,12 @@ function parseCaptura(txt,baseISO){
     var uni=(m[2]||'').toLowerCase();
     out.estMin=Math.round((uni==='m'||uni.indexOf('min')===0)?cant:cant*60);
     out.texto=out.texto.replace(m[0],' ');
+  }
+  var mrec=out.texto.match(/cada\s+(\d+)?\s*(d[ií]as?|semanas?|mes(?:es)?)/i);
+  if(mrec){
+    var cu=mrec[2].toLowerCase();
+    out.recorrencia={cada:parseInt(mrec[1],10)||1,unidad:(cu.indexOf('sem')===0?'semanas':(cu.indexOf('mes')===0?'meses':'dias')),desde:'vencimiento',diasSemana:[],veces:0};
+    out.texto=out.texto.replace(mrec[0],' ');
   }
   var tm=out.texto.match(/\b(\d{1,2}):(\d{2})\s*(hs|am|pm)?/i);
   var ampm='';
@@ -1022,6 +1355,7 @@ function parseCaptura(txt,baseISO){
     return ' ';
   });
   out.texto=out.texto.replace(/\s+/g,' ').replace(/^[\s\-,·]+|[\s\-,·]+$/g,'').trim();
+  out.explicita=fechaExplicit;
   if(out.hora)out.remindAt=msDesdeISO(out.fecha,out.hora);
   return out;
 }
@@ -1060,7 +1394,14 @@ function renderRevision(){
     if(t.creada&&Date.now()-Number(t.creada)>7*24*3600*1000)viejas++;
     if(t.fecha===hoy)estHoy+=Number(t.estMin)||0;
   });
-  el.innerHTML='📥 Sin contexto ni proyecto: <b>'+sinCtx+'</b> · ⌛ Vencidas: <b>'+venc+'</b> · 🗓 Estimado de hoy: <b>'+fmtDurMin(estHoy)+'</b>'+(estHoy>480?' ⚠️ Día sobrecargado (más de 8 h)':'')+'<br>🧹 Abiertas hace más de una semana: <b>'+viejas+'</b> — revisar, reprogramar o borrar.';
+  var esp='';
+  DB.trabajos.forEach(function(t){
+    if(t.esperandoDesde){
+      var dias=Math.floor((Date.now()-msDesdeISO(t.esperandoDesde,'00:00'))/86400000);
+      if(dias>=3)esp+='⏳ Esperando respuesta hace '+dias+' días: <b>'+esc(t.cliente||t.titulo)+'</b><br>';
+    }
+  });
+  el.innerHTML=esp+'📥 Sin contexto ni proyecto: <b>'+sinCtx+'</b> · ⌛ Vencidas: <b>'+venc+'</b> · 🗓 Estimado de hoy: <b>'+fmtDurMin(estHoy)+'</b>'+(estHoy>480?' ⚠️ Día sobrecargado (más de 8 h)':'')+'<br>🧹 Abiertas hace más de una semana: <b>'+viejas+'</b> — revisar, reprogramar o borrar.';
 }
 function pedirPermisoGCal(){
   try{
@@ -1089,6 +1430,8 @@ function renderGCal(){
     hh+='<div style="margin-bottom:5px">• <b>'+esc(ev.title)+'</b> — '+fechaEs(isoOf(d))+' '+hs+'</div>';
   });
   el.innerHTML=hh||'Sin eventos próximos en Google Calendar.';
+  window.gcalCache=evs;
+  renderPlanHoy();
 }
 function addEventoGCal(titulo,desc,fechaISO,hora,durMin){
   try{
@@ -1131,6 +1474,8 @@ function renderAjustes(){
   var ta=$('aj-tarifa');if(ta&&document.activeElement!==ta)ta.value=DB.tarifaHora||'';
   var fo=$('aj-foco');if(fo)fo.value=String(DB.focoMin||25);
   var de=$('aj-descanso');if(de)de.value=String(DB.descansoMin||5);
+  var ic=$('aj-ins-cada');if(ic)ic.value=String(DB.insCada||15);
+  var iv=$('aj-ins-veces');if(iv)iv.value=String(DB.insVeces||4);
   var lista=$('aj-calendarios');
   if(!puenteOK('listCalendars')){
     est.innerHTML='📱 Vista previa: el diagnóstico de calendarios funciona en la <b>app instalada</b>.';
@@ -1170,6 +1515,7 @@ function renderAjustes(){
     }
   }
   actualizarLabelsFoco();
+  renderGTareasAjustes();
 }
 function guardarCalendarioObjetivo(id){
   DB.ajusteCalendarioId=Number(id)||0;save();
@@ -1192,10 +1538,467 @@ function abrirAjustesApp(){try{if(puenteOK('openAppSettings'))AndroidBridge.open
 function abrirBateria(){try{if(puenteOK('openBatterySettings'))AndroidBridge.openBatterySettings()}catch(e){}}
 function abrirAlarmasExactas(){try{if(puenteOK('openExactAlarmSettings'))AndroidBridge.openExactAlarmSettings()}catch(e){}}
 function abrirSincronizacion(){try{if(puenteOK('openSyncSettings'))AndroidBridge.openSyncSettings()}catch(e){}toast('Activá “Calendario” en la sincronización de tu cuenta de Google')}
+/* ---------- Importar chats exportados / novedades (v1.3) ---------- */
+var importPendiente=null;
+function digitosTel(s){return String(s||'').replace(/\D/g,'')}
+function mismosTel(a,b){var x=digitosTel(a).slice(-10),y=digitosTel(b).slice(-10);return !!x&&!!y&&x===y}
+function leerArchivoImport(input){
+  var f=input.files&&input.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var txt=String(reader.result||'');
+    input.value='';
+    var esJson=/\.json$/i.test(f.name)||txt.trim().charAt(0)==='{';
+    if(esJson){
+      try{importarNovedades(JSON.parse(txt))}catch(e){toast('Ese JSON no es válido')}
+    }else{
+      parsearChatTxt(txt,f.name);
+    }
+  };
+  reader.readAsText(f);
+}
+function parsearChatTxt(txt,filename){
+  txt=txt.replace(/[  ]/g,' ');
+  var lineas=txt.split('\n'),entries=[];
+  var re=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})(?:\s*([ap])\.\s*m\.)?\s*-\s*(.*)$/;
+  lineas.forEach(function(raw){
+    var m=raw.trim().match(re);
+    if(m){
+      var y=m[3].length===2?'20'+m[3]:m[3];
+      var h24=parseInt(m[4],10);
+      if(m[6]){if(m[6]==='p'&&h24<12)h24+=12;else if(m[6]==='a'&&h24===12)h24=0}
+      var f=y+'-'+(m[2].length<2?'0':'')+m[2]+'-'+(m[1].length<2?'0':'')+m[1]+' '+(h24<10?'0':'')+h24+':'+m[5];
+      var resto=m[7],q='',msj=resto;
+      var ix=resto.indexOf(': ');
+      if(ix>-1){q=resto.slice(0,ix).trim();msj=resto.slice(ix+2).trim()}
+      entries.push({f:f,q:q,texto:msj});
+    }else if(entries.length&&raw.trim()){
+      entries[entries.length-1].texto+='\n'+raw.trim();
+    }
+  });
+  entries=entries.filter(function(e){return e.q});
+  function esPropio(q){var l=q.toLowerCase();return l.indexOf('dario')>-1||l.indexOf('darío')>-1}
+  var cont={};
+  entries.forEach(function(e){if(!esPropio(e.q))cont[e.q]=(cont[e.q]||0)+1});
+  var cliente='',topN=0;
+  for(var k in cont){if(cont[k]>topN){topN=cont[k];cliente=k}}
+  var tel='';
+  var mt=String(filename||'').match(/\+\d[\d\s\-]*\d/);
+  if(mt)tel=mt[0].trim();
+  if(!tel){var mt2=cliente.match(/\+\d[\d\s\-]*\d/);if(mt2)tel=mt2[0].trim()}
+  var clienteNombre=cliente;
+  if(cliente&&digitosTel(cliente).length>=8){clienteNombre='Cliente WhatsApp'}
+  if(!clienteNombre)clienteNombre='Cliente de WhatsApp';
+  var hist=[],nAudio=0,nMulti=0;
+  entries.forEach(function(e){
+    var item={f:e.f,q:esPropio(e.q)?'yo':clienteNombre,tipo:'texto',texto:e.texto};
+    var ma=e.texto.match(/([\w\-]+\.(?:opus|ogg|mp3|m4a|wav|aac))/i);
+    if(e.texto.indexOf('<Multimedia omitido>')>-1){item.tipo='multimedia';item.texto='[multimedia omitido en la exportación]';nMulti++}
+    else if(ma){item.tipo='audio';item.archivo=ma[1];item.texto='[Audio: '+ma[1]+' — pendiente de transcripción con Groq]';nAudio++}
+    hist.push(item);
+  });
+  if(!hist.length){toast('No pude leer mensajes de ese archivo: fijate que sea el _chat.txt del export');return}
+  var titulo='';
+  for(var i=0;i<hist.length;i++){var hh=hist[i];if(hh.q!== 'yo'&&hh.tipo==='texto'&&hh.texto.length>8){titulo=hh.texto.slice(0,70);break}}
+  if(!titulo)titulo='Chat con '+clienteNombre;
+  importPendiente={cliente:clienteNombre,tel:tel,titulo:titulo,fecha:hist[hist.length-1].f.slice(0,10),historial:hist};
+  $('im-cliente').value=clienteNombre;$('im-titulo').value=titulo;$('im-tel').value=tel;$('im-fecha').value=importPendiente.fecha;$('im-proyecto').value='';
+  $('import-preview').innerHTML='📥 Leí <b>'+hist.length+' mensajes</b> ('+nAudio+' audios por nombre, '+nMulti+' multimedia omitidos). Revisá los datos de abajo y guardá el trabajo con todo el historial.';
+  toast('Chat leído ✓ '+hist.length+' mensajes');
+}
+function guardarDesdeChatImportado(){
+  if(!importPendiente){toast('Primero elegí el _chat.txt arriba');return}
+  var nov={cliente:$('im-cliente').value.trim()||importPendiente.cliente,tel:$('im-tel').value.trim(),trabajo:{titulo:$('im-titulo').value.trim()||importPendiente.titulo,fecha:$('im-fecha').value||importPendiente.fecha,estado:'Nuevo',origen:'Chat exportado',nota:'',proyecto:$('im-proyecto').value.trim()},historial:importPendiente.historial};
+  importPendiente=null;
+  $('import-preview').innerHTML='';
+  importarNovedades({novedades:[nov]});
+}
+function fusionarHistorial(dest,src){
+  if(!Array.isArray(dest))dest=[];
+  src=Array.isArray(src)?src:[];
+  var seen={};
+  dest.forEach(function(h){seen[h.f+'|'+h.q+'|'+h.texto]=1});
+  src.forEach(function(h){var k=h.f+'|'+h.q+'|'+h.texto;if(!seen[k]){dest.push(h);seen[k]=1}});
+  dest.sort(function(a,b){return String(a.f)<String(b.f)?-1:(String(a.f)>String(b.f)?1:0)});
+  return dest;
+}
+function importarNovedades(obj){
+  var lista=Array.isArray(obj)?obj:(obj&&obj.novedades?obj.novedades:[obj]);
+  var creados=0,actualizados=0,tareasNuevas=0;
+  lista.forEach(function(nv){
+    if(!nv||!nv.trabajo)return;
+    var hist=Array.isArray(nv.historial)?nv.historial:[];
+    var existente=null;
+    if(nv.tel)DB.trabajos.forEach(function(t){if(!existente&&mismosTel(t.tel,nv.tel)&&t.estado!=='Terminado'&&t.estado!=='Cobrado')existente=t});
+    if(!existente&&nv.cliente)DB.trabajos.forEach(function(t){if(!existente&&String(t.cliente||'').toLowerCase()===String(nv.cliente).toLowerCase()&&t.estado!=='Terminado'&&t.estado!=='Cobrado')existente=t});
+    if(existente){
+      existente.historial=fusionarHistorial(existente.historial||[],hist);
+      if(nv.trabajo.nota&&String(existente.nota||'').indexOf(nv.trabajo.nota)<0){
+        existente.nota=(existente.nota?existente.nota+'\n':'')+'— Contexto '+hoyISO()+': '+nv.trabajo.nota;
+      }
+      if(nv.trabajo.proyecto&&!existente.proyecto)existente.proyecto=nv.trabajo.proyecto;
+      actualizados++;
+    }else{
+      DB.trabajos.unshift({id:uid(),titulo:nv.trabajo.titulo||'Trabajo de chat exportado',cliente:nv.cliente||'',tel:nv.tel||'',fecha:nv.trabajo.fecha||hoyISO(),estado:nv.trabajo.estado||'Nuevo',origen:nv.trabajo.origen||'Chat exportado',nota:nv.trabajo.nota||'',proyecto:nv.trabajo.proyecto||'',estMin:0,tiempoMs:0,timerStart:0,historial:hist});
+      creados++;
+    }
+    if(nv.tareaSugerida&&nv.tareaSugerida.texto){
+      var dup=false;
+      DB.tareas.forEach(function(t){if(t.texto===nv.tareaSugerida.texto&&(t.fecha||'')===(nv.tareaSugerida.fecha||''))dup=true});
+      if(!dup){DB.tareas.unshift({id:uid(),texto:nv.tareaSugerida.texto,fecha:nv.tareaSugerida.fecha||hoyISO(),hora:'',remindAt:0,estMin:0,contextos:[],tags:[],proyecto:'',repeat:'',subtareas:[],hecha:false,creada:Date.now()});tareasNuevas++}
+    }
+    if(nv.notaCliente&&nv.notaCliente.titulo){
+      var dupN=false;
+      DB.notas.forEach(function(n){if(n.titulo===nv.notaCliente.titulo)dupN=true});
+      if(!dupN)DB.notas.unshift({id:uid(),titulo:nv.notaCliente.titulo,cuerpo:nv.notaCliente.cuerpo||''});
+    }
+  });
+  save();renderAll();
+  toast('✅ Importado: '+creados+' trabajo(s) nuevo(s), '+actualizados+' actualizado(s)'+(tareasNuevas?', '+tareasNuevas+' tarea(s)':''));
+  go('trabajos');
+}
+function verHistorialTrabajo(id){
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  var hist=Array.isArray(t.historial)?t.historial:[];
+  if(!hist.length){toast('Este trabajo no tiene historial de chat cargado');return}
+  var out='👤 '+ (t.cliente||'—') + (t.tel?' · '+t.tel:'')+'\n\n';
+  hist.forEach(function(h){
+    var icono=h.tipo==='audio'?'🎧':(h.tipo==='multimedia'?'📎':'💬');
+    out+='['+h.f+'] '+icono+' '+(h.q==='yo'?'Vos':h.q)+': '+h.texto+'\n';
+  });
+  abrirModal('💬 Historial — '+t.titulo,out,'');
+}
+/* ---------- Paquete A: agenda visual + plantillas (v1.4) ---------- */
+function pad2(n){return n<10?'0'+n:String(n)}
+function minutosDe(hora){if(!hora)return 24*60;var p=String(hora).split(':');return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0)}
+function renderPlanHoy(){
+  var el=$('plan-hoy');if(!el)return;
+  var hoy=hoyISO(),items=[];
+  DB.trabajos.forEach(function(t){if(t.fecha===hoy&&t.estado!=='Terminado'&&t.estado!=='Cobrado')items.push({min:minutosDe(t.hora||'09:00'),txt:'⚡ <b>'+esc(t.titulo)+'</b> — '+esc(t.cliente||''),extra:(Number(t.estMin)>0?' · ~'+fmtDurMin(t.estMin):''),sinHora:!t.hora})});
+  DB.tareas.forEach(function(t){if(!t.hecha&&t.fecha===hoy)items.push({min:minutosDe(t.hora||''),txt:'✓ '+esc(t.texto),extra:(Number(t.estMin)>0?' · ~'+fmtDurMin(t.estMin):''),sinHora:!t.hora})});
+  (window.gcalCache||[]).forEach(function(ev){var d=new Date(Number(ev.start));if(isoOf(d)===hoy&&!ev.allDay)items.push({min:d.getHours()*60+d.getMinutes(),txt:'📅 <b>'+esc(ev.title)+'</b> (Google)',extra:'',sinHora:false})});
+  items.sort(function(a,b){return a.min-b.min});
+  if(!items.length){el.innerHTML='Nada programado para hoy. Agregá tareas acá abajo o trabajos desde <b>Trabajos</b>.';return}
+  var nowMin=new Date().getHours()*60+new Date().getMinutes(),hh='',marcado=false;
+  items.forEach(function(it){
+    if(!marcado&&it.min>nowMin&&!it.sinHora){hh+='<div style="color:var(--red);font-weight:800;margin:2px 0">┄┄ ahora ┄┄</div>';marcado=true}
+    hh+='<div style="border-left:3px solid var(--acc);padding:5px 0 5px 10px;margin:4px 0"><b>'+(it.sinHora?'sin hora':pad2(Math.floor(it.min/60))+':'+pad2(it.min%60))+'</b> '+it.txt+'<span class="mut">'+it.extra+'</span></div>';
+  });
+  el.innerHTML=hh;
+}
+function contextosDisponibles(){
+  var set={};
+  DB.tareas.forEach(function(t){(t.contextos||[]).forEach(function(c){set[c]=1})});
+  return Object.keys(set).sort();
+}
+function guardarContextoActual(v){DB.contextoActual=v||'';save();renderEnfocar();toast(v?'🎯 Enfocar en @'+v:'🎯 Enfocar: todos los contextos')}
+function renderEnfocar(){
+  var sel=$('foco-contexto');
+  if(sel){
+    var cur=DB.contextoActual||'';
+    sel.innerHTML='<option value="">Todos los contextos</option>';
+    contextosDisponibles().forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent='@'+c;if(c===cur)o.selected=true;sel.appendChild(o)});
+  }
+  var el=$('enfocar-lista');if(!el)return;
+  var ctx=DB.contextoActual||'';
+  var tareas=DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='next'&&(!ctx||(t.contextos||[]).indexOf(ctx)>-1||!(t.contextos||[]).length)});
+  var obras=DB.trabajos.filter(function(t){return t.estado==='En obra'});
+  var hh='';
+  tareas.slice(0,6).forEach(function(t){hh+='<div style="margin-bottom:5px">✓ <b>'+esc(t.texto)+'</b> <small class="mut">'+esc(metaTarea(t))+'</small></div>'});
+  obras.forEach(function(t){hh+='<div style="margin-bottom:5px">⚡ En obra: <b>'+esc(t.titulo)+'</b> <small class="mut">'+esc(t.cliente||'')+'</small></div>'});
+  el.innerHTML=hh||'Nada para enfocar ahora: cargá una tarea con contexto (ej. <b>@obra</b>) o marcá trabajos como <b>En obra</b>.';
+}
+function renderBusqueda(q){
+  var box=$('busqueda-resultados');if(!box)return;
+  q=String(q||'').trim().toLowerCase();
+  if(q.length<2){box.innerHTML='';return}
+  var res=[];
+  function hay(s){return String(s||'').toLowerCase().indexOf(q)>-1}
+  DB.trabajos.forEach(function(t){if(hay(t.titulo+' '+t.cliente+' '+(t.proyecto||'')+' '+(t.nota||'')))res.push({tipo:'trabajo',id:t.id,label:'⚡ '+t.titulo,sub:(t.cliente||'')+' · '+fechaEs(t.fecha)+' · '+t.estado})});
+  DB.tareas.forEach(function(t){if(hay(t.texto+' '+(t.proyecto||'')+' '+((t.contextos||[]).join(' '))+' '+((t.tags||[]).join(' '))))res.push({tipo:'tarea',id:t.id,label:'✓ '+t.texto,sub:metaTarea(t)+(t.hecha?' · hecha':'')})});
+  DB.presupuestos.forEach(function(p){if(hay(p.cliente))res.push({tipo:'presupuesto',id:p.id,label:'📋 Presupuesto '+fmt(totalPresu(p)),sub:p.cliente+' · '+p.estado})});
+  DB.notas.forEach(function(n){if(hay(n.titulo+' '+(n.cuerpo||'')))res.push({tipo:'nota',id:n.id,label:'📝 '+n.titulo,sub:'Nota'})});
+  DB.materiales.forEach(function(m){if(hay(m.nombre))res.push({tipo:'material',id:m.id,label:'🧰 '+m.nombre,sub:(m.comprado?'comprado':'por comprar')})});
+  var hh='';
+  res.slice(0,12).forEach(function(r){hh+='<button class="listrow" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;color:var(--txt)" onclick="verResultado(\''+r.tipo+'\',\''+r.id+'\')"><div class="grow"><div class="t">'+esc(r.label)+'</div><div class="m">'+esc(r.sub)+'</div></div></button>'});
+  box.innerHTML=hh||'<div class="empty" style="padding:10px">Sin resultados para “'+esc(q)+'”</div>';
+}
+function verResultado(tipo,id){
+  var b=$('busqueda-global');if(b)b.value='';
+  var box=$('busqueda-resultados');if(box)box.innerHTML='';
+  if(tipo==='trabajo'){filtroTrab='Todos';filtroProy='Todos';vistaTrabajos='lista';go('trabajos');renderTrabajos()}
+  else if(tipo==='tarea'){filtroCtx='Todos';filtroEstado='Todos';go('agenda');renderTareas()}
+  else if(tipo==='presupuesto')go('presupuestos');
+  else if(tipo==='material')go('materiales');
+  else if(tipo==='nota'){go('notas');editarNota(id)}
+  window.scrollTo(0,0);
+}
+function plantillasDefault(){return [
+  {nombre:'Cambio de tablero',builtin:true,subs:['Desconectar y verificar cero tensión','Retirar tablero anterior','Instalar tablero nuevo con térmicas','Conectar acometida y circuitos','Probar todo y entregar']},
+  {nombre:'Instalación de tomas',builtin:true,subs:['Marcar posiciones','Pasar cable y canaletear','Colocar cajas y tomas','Conectar y probar']},
+  {nombre:'Revisión e informe',builtin:true,subs:['Inspeccionar tablero y térmicas','Revisar tomas y llaves','Medir y anotar observaciones','Entregar informe']},
+  {nombre:'Mantenimiento periódico',builtin:true,subs:['Limpiar tablero','Ajustar bornes','Revisar disyuntor y diferenciales','Registrar novedades']}
+]}
+function renderPlantillaSelect(){
+  var sel=$('plantilla-select');if(!sel)return;
+  var cur=sel.value;
+  sel.innerHTML='';
+  (DB.plantillas||[]).forEach(function(p,i){var o=document.createElement('option');o.value=i;o.textContent='📋 '+p.nombre;sel.appendChild(o)});
+  if(cur!==''&&DB.plantillas&&DB.plantillas[parseInt(cur,10)])sel.value=cur;
+}
+function renderPlantillasAjustes(){
+  var el=$('aj-plantillas');if(!el)return;
+  var hh='';
+  (DB.plantillas||[]).forEach(function(p,i){
+    hh+='<div class="listrow"><div class="grow"><div class="t">'+esc(p.nombre)+'</div><div class="m">'+(p.subs||[]).length+' pasos'+(p.builtin?' · de ejemplo':'')+'</div></div>'+(p.builtin?'':'<button class="iconbtn" onclick="borrarPlantilla('+i+')">🗑</button>')+'</div>';
+  });
+  el.innerHTML=hh||'<div class="empty">Sin plantillas.</div>';
+  renderPlantillaSelect();
+}
+function guardarPlantillaNueva(){
+  var n=$('aj-plantilla-nombre').value.trim();
+  var subs=$('aj-plantilla-subs').value.split('\n').map(function(x){return x.trim()}).filter(function(x){return x});
+  if(!n||!subs.length){toast('Poné un nombre y al menos un paso');return}
+  if(!Array.isArray(DB.plantillas))DB.plantillas=plantillasDefault();
+  DB.plantillas.push({nombre:n,subs:subs,builtin:false});
+  $('aj-plantilla-nombre').value='';$('aj-plantilla-subs').value='';
+  save();renderPlantillasAjustes();toast('Plantilla guardada ✓');
+}
+function borrarPlantilla(i){
+  if(!DB.plantillas||!DB.plantillas[i]||DB.plantillas[i].builtin)return;
+  DB.plantillas.splice(i,1);save();renderPlantillasAjustes();toast('Plantilla borrada');
+}
+function aplicarPlantillaTrabajo(){
+  var sel=$('plantilla-select');
+  var i=sel?parseInt(sel.value,10):0;
+  var tpl=DB.plantillas&&DB.plantillas[i];
+  if(!tpl){toast('Elegí una plantilla');return}
+  var titulo=($('m-titulo').value.trim())||tpl.nombre;
+  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('m-cliente').value.trim(),tel:$('m-tel').value.trim(),fecha:$('m-fecha').value||hoyISO(),estado:'Nuevo',origen:'Plantilla',nota:'',proyecto:$('m-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0,checklist:(tpl.subs||[]).map(function(s){return {texto:s,hecha:false}})});
+  $('m-titulo').value='';$('m-cliente').value='';$('m-tel').value='';$('m-nota').value='';$('m-proyecto').value='';
+  save();renderAll();toast('📋 Trabajo creado con la plantilla “'+tpl.nombre+'”');
+}
+function verChecklistTrabajo(id){
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  var chk=Array.isArray(t.checklist)?t.checklist:[];
+  if(!chk.length){toast('Este trabajo no tiene checklist (crealo desde una plantilla)');return}
+  var extra=$('modal-extra');
+  var hh='<div style="margin-bottom:10px">';
+  chk.forEach(function(c,i){hh+='<label class="listrow" style="cursor:pointer"><input type="checkbox" style="width:auto;margin:0;flex:0 0 auto" '+(c.hecha?'checked':'')+' onchange="toggleCheckTrabajo(\''+t.id+'\','+i+',this.checked)"><div class="grow"><div class="t '+(c.hecha?'done-t':'')+'" style="font-size:15px">'+esc(c.texto)+'</div></div></label>'});
+  hh+='</div>';
+  abrirModal('☑ Checklist — '+t.titulo,chk.map(function(c){return (c.hecha?'✓ ':'○ ')+c.texto}).join('\n'),'');
+  if(extra)extra.innerHTML=hh;
+}
+function toggleCheckTrabajo(id,i,val){
+  DB.trabajos.forEach(function(t){if(t.id===id&&t.checklist&&t.checklist[i])t.checklist[i].hecha=!!val});
+  save();renderTrabajos();verChecklistTrabajo(id);
+}
+function moverTrabajoTablero(id,dir){
+  var orden=['Nuevo','Presupuestado','Aprobado','En obra','Terminado','Cobrado'];
+  DB.trabajos.forEach(function(t){
+    if(t.id===id){
+      var ix=orden.indexOf(t.estado);if(ix<0)ix=0;
+      var ni=Math.max(0,Math.min(orden.length-1,ix+dir));
+      t.estado=orden[ni];
+    }
+  });
+  save();renderAll();
+}
+function renderTableroTrabajos(){
+  var lista=DB.trabajos.filter(function(t){return filtroProy==='Todos'||t.proyecto===filtroProy});
+  var cols=['Nuevo','Presupuestado','Aprobado','En obra','Terminado'];
+  var hh='<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px">';
+  cols.forEach(function(estado,ci){
+    var items=lista.filter(function(t){return t.estado===estado});
+    hh+='<div style="flex:0 0 238px"><div style="font-weight:800;margin-bottom:8px">'+esc(estado)+' <span class="mut">('+items.length+')</span></div>';
+    items.forEach(function(t){
+      var pre=trabajoPresupuesto(t.id);
+      hh+='<div class="card" style="padding:10px"><div style="font-weight:800;font-size:14px">'+esc(t.titulo)+'</div><div class="meta">👤 '+esc(t.cliente||'—')+'<br>📅 '+fechaEs(t.fecha)+'</div>'
+        +(pre?'<div class="meta">💰 '+fmt(totalPresu(pre))+' · saldo '+fmt(saldoPresu(pre))+'</div>':'')
+        +'<div class="row" style="margin-top:8px">'
+        +(ci>0?'<button class="sbtn" onclick="moverTrabajoTablero(\''+t.id+'\',-1)">◀</button>':'<span></span>')
+        +(t.tel&&telWa(t.tel)?'<button class="sbtn" onclick="escribirWA(\''+esc(t.tel)+'\')">💬</button>':'<span></span>')
+        +(ci<cols.length-1?'<button class="sbtn" onclick="moverTrabajoTablero(\''+t.id+'\',1)">▶</button>':'<span></span>')
+        +'</div></div>';
+    });
+    if(!items.length)hh+='<div class="empty" style="padding:10px">—</div>';
+    hh+='</div>';
+  });
+  hh+='</div><small class="mut">Movés las tarjetas con ◀ ▶. Los trabajos cobrados quedan fuera del tablero.</small>';
+  $('trabajos-lista').innerHTML=hh;
+}
+/* ---------- Revisión semanal guiada (GTD) ---------- */
+function iniciarRevision(){revStep(0)}
+function revReprogramarVencidas(){
+  var manana=isoMasDias(hoyISO(),1),n=0;
+  DB.tareas.forEach(function(t){
+    if(!t.hecha&&t.fecha&&t.fecha<hoyISO()){t.fecha=manana;t.remindAt=0;t.updatedAt=Date.now();n++}
+  });
+  save();toast(n?n+' tarea(s) reprogramadas a mañana ✓':'No había vencidas');
+}
+function revStep(n){
+  var hoy=hoyISO();
+  var titulo='',pre='',extra='';
+  function btn(txt,fn,clase){return '<button class="'+(clase||'btn ghost')+'" style="margin:4px 4px 4px 0" onclick="'+fn+'">'+txt+'</button>'}
+  if(n===0){
+    titulo='🧭 Revisión semanal — 1/5 · Bandeja de entrada';
+    var inbox=DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='inbox'});
+    pre=inbox.length?inbox.map(function(t){return '📥 '+t.texto}).join('\n'):'📥 Bandeja vacía. Excelente.';
+    extra=btn('Seguir ▶',"revStep(1)",'btn');
+  }else if(n===1){
+    titulo='🧭 Revisión semanal — 2/5 · Vencidas';
+    var venc=DB.tareas.filter(function(t){return !t.hecha&&t.fecha&&t.fecha<hoy});
+    pre=venc.length?venc.map(function(t){return '⌛ '+t.texto+' ('+fechaEs(t.fecha)+')'}).join('\n'):'⌛ No tenés vencidas.';
+    extra=btn('Reprogramar vencidas a mañana',"revReprogramarVencidas();revStep(2)",'btn')+btn('Seguir sin tocar ▶',"revStep(2)");
+  }else if(n===2){
+    titulo='🧭 Revisión semanal — 3/5 · Próximos pasos';
+    var obras=DB.trabajos.filter(function(t){return t.estado==='En obra'||t.estado==='Presupuestado'});
+    var esperando=DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='waiting'});
+    pre='⚡ Trabajos activos:\n'+(obras.length?obras.map(function(t){return '• '+t.titulo+' — '+t.cliente}).join('\n'):'(ninguno)')+'\n\n⏳ Tareas esperando respuesta:\n'+(esperando.length?esperando.map(function(t){return '• '+t.texto}).join('\n'):'(ninguna)');
+    extra=btn('Seguir ▶',"revStep(3)",'btn');
+  }else if(n===3){
+    titulo='🧭 Revisión semanal — 4/5 · Presupuestos esperando respuesta';
+    var env=DB.presupuestos.filter(function(p){return p.estado==='Enviado'});
+    pre=env.length?env.map(function(p){return '📋 '+p.cliente+' — '+fmt(totalPresu(p))+' ('+fechaEs(p.fecha)+')'}).join('\n')+'\n\nCopiá esta lista (botón Copiar) y mandales un recordatorio por WhatsApp a los de más de 3 días.':'📋 Ningún presupuesto esperando respuesta.';
+    extra=btn('Seguir ▶',"revStep(4)",'btn');
+  }else{
+    titulo='🧭 Revisión semanal — 5/5 · Cierre';
+    var totPend=DB.tareas.filter(function(t){return !t.hecha}).length;
+    pre='✅ Revisión terminada.\n\n📥 Bandeja: '+DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='inbox'}).length+'\n✅ Próximas acciones: '+DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='next'}).length+'\n⏳ Esperando: '+DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='waiting'}).length+'\n🌙 Algún día: '+DB.tareas.filter(function(t){return !t.hecha&&estadoGTD(t)==='someday'}).length+'\n\nTareas pendientes totales: '+totPend;
+    extra=btn('Terminar ✓',"cerrarModal();renderAll();toast('🧭 Revisión terminada')",'btn');
+  }
+  abrirModal(titulo,pre,'');
+  var me=$('modal-extra');if(me)me.innerHTML='<div style="margin-bottom:8px">'+extra+'</div>';
+}
+/* ---------- Google Tasks (OAuth + sync) ---------- */
+function guardarGClient(v){DB.googleClientId=(v||'').trim();save();toast(DB.googleClientId?'Client ID guardado ✓':'Client ID borrado')}
+function guardarGList(id){DB.googleTaskListId=id||'';save();toast('Lista de Google Tasks elegida ✓')}
+function renderGTareasAjustes(){
+  var est=$('aj-gtasks-estado');if(!est)return;
+  var inp=$('aj-gclient');if(inp&&document.activeElement!==inp)inp.value=DB.googleClientId||'';
+  var sha=$('aj-sha1');
+  if(sha){
+    if(puenteOK('getSigningSha1')){try{sha.textContent=AndroidBridge.getSigningSha1()||'—'}catch(e){sha.textContent='—'}}
+    else sha.textContent='(se ve en la app instalada)';
+  }
+  var sel=$('aj-glist');
+  if(sel&&Array.isArray(DB.googleListsCache)&&DB.googleListsCache.length){
+    sel.innerHTML='<option value="">Una se crea/eliges al sincronizar</option>';
+    DB.googleListsCache.forEach(function(l){var o=document.createElement('option');o.value=l.id;o.textContent=l.title||l.id;if(l.id===DB.googleTaskListId)o.selected=true;sel.appendChild(o)});
+  }
+  if(!puenteOK('googleStatus')){est.innerHTML='📱 Vista previa: en la app instalada acá conectás tu Google y sincronizás tus tareas de Google Tasks.';return}
+  var st={};try{st=JSON.parse(AndroidBridge.googleStatus()||'{}')}catch(e){}
+  if(st.connected)est.innerHTML='🟢 <b>Google conectado.</b> Tocá <b>Sincronizar ahora</b> para subir/bajar tus tareas.';
+  else est.innerHTML=DB.googleClientId?'🔴 Todavía sin conectar. Pegá el Client ID y tocá <b>Conectar Google</b> (guía abajo).':'🔴 Falta el Client ID de tu proyecto de Google (guía paso a paso abajo).';
+}
+function conectarGoogleTasks(){
+  if(!puenteOK('startGoogleAuth')){toast('La conexión con Google funciona en la app instalada');return}
+  var inp=$('aj-gclient');
+  var cid=((inp?inp.value:'')||DB.googleClientId||'').trim();
+  if(!cid){toast('Pegá primero el Client ID (guía abajo)');if(inp)inp.focus();return}
+  DB.googleClientId=cid;save();
+  var r='';try{r=AndroidBridge.startGoogleAuth(cid)}catch(e){r='ERR '+e}
+  if(r&&String(r).indexOf('OK')===0)toast('🌐 Se abre Google en el navegador: iniciá sesión y aceptá. Al volver, tocá Sincronizar ahora.');
+  else toast('No se pudo abrir Google: '+r);
+}
+function desconectarGoogleTasks(){
+  try{if(puenteOK('googleDisconnect'))AndroidBridge.googleDisconnect()}catch(e){}
+  DB.googleTaskListId='';save();renderAjustes();
+  toast('Google desconectado de esta app');
+}
+window.onGoogleAuthResult=function(r){
+  if(String(r).indexOf('OK')===0)toast('🟢 Google conectado ✓ Tocá Sincronizar ahora');
+  else toast('🔴 Google: '+r);
+  renderAjustes();
+};
+function gApi(method,path,body){
+  var raw=AndroidBridge.googleApiRequest(method,path,body?JSON.stringify(body):'',DB.googleClientId||'');
+  var o=JSON.parse(raw);
+  if(Number(o.code)<200||Number(o.code)>=300)throw new Error('HTTP '+o.code+' '+String(o.body||'').slice(0,220));
+  return o.body?JSON.parse(o.body):{};
+}
+function sincronizarGTareas(){
+  var est=$('aj-gtasks-estado');
+  function mostrar(t){if(est)est.innerHTML=t}
+  if(!puenteOK('googleApiRequest')){mostrar('📱 La sincronización con Google Tasks funciona en la app instalada.');return}
+  if(!DB.googleClientId){mostrar('🔴 Falta el Client ID: pegalo arriba (guía paso a paso).');return}
+  try{
+    mostrar('⟳ Sincronizando con Google Tasks…');
+    var listsResp=gApi('GET','/users/@me/lists');
+    var items=(listsResp.items||[]).map(function(l){return {id:l.id,title:l.title,updated:l.updated||''}});
+    DB.googleListsCache=items;
+    var list=null;
+    items.forEach(function(l){if(l.id===DB.googleTaskListId)list=l});
+    if(!list)items.forEach(function(l){if(!list&&l.title==='Darío Electricista')list=l});
+    if(!list&&items.length)list=items[0];
+    if(!list){
+      var creada=gApi('POST','/users/@me/lists',{title:'Darío Electricista'});
+      list={id:creada.id,title:creada.title};
+      items.push(list);DB.googleListsCache=items;
+    }
+    DB.googleTaskListId=list.id;
+    var remotas=[],token='',pag=0;
+    while(pag<3){
+      var path='/lists/'+encodeURIComponent(list.id)+'/tasks?showCompleted=true&showHidden=false&maxResults=100'+(token?'&pageToken='+encodeURIComponent(token):'');
+      var resp=gApi('GET',path);
+      remotas=remotas.concat(resp.items||[]);
+      token=resp.nextPageToken||'';pag++;
+      if(!token)break;
+    }
+    var importadas=0,actualizadas=0,enviadas=0;
+    var porId={};
+    DB.tareas.forEach(function(t){if(t.googleId)porId[t.googleId]=t});
+    remotas.forEach(function(r){
+      var t=porId[r.id];
+      var dueFecha=r.due?String(r.due).slice(0,10):'';
+      if(!t){
+        var nt={id:uid(),texto:r.title||'(sin título)',fecha:dueFecha||hoyISO(),hora:'',remindAt:0,estMin:0,contextos:[],tags:[],proyecto:'',repeat:'',recorrencia:null,recQuedan:0,estadoGTD:'next',insistente:false,googleId:r.id,googleSeenUpdated:r.updated||'',updatedAt:Date.now(),subtareas:[],hecha:r.status==='completed',creada:Date.now()};
+        DB.tareas.unshift(nt);porId[r.id]=nt;importadas++;
+      }else{
+        var remotoNuevo=String(r.updated||'')>String(t.googleSeenUpdated||'');
+        var localNuevo=Number(t.updatedAt||0)>(r.updated?(Date.parse(r.updated)||0):0);
+        if(remotoNuevo&&!localNuevo){
+          if(r.title)t.texto=r.title;
+          if(dueFecha)t.fecha=dueFecha;
+          t.hecha=(r.status==='completed');
+          t.googleSeenUpdated=r.updated||t.googleSeenUpdated;
+          actualizadas++;
+        }
+      }
+    });
+    var listId=list.id;
+    DB.tareas.slice().forEach(function(t){
+      var body={title:t.texto||'(sin título)'};
+      if(t.fecha)body.due=t.fecha+'T00:00:00.000Z';
+      if(t.googleId){
+        var visto=t.googleSeenUpdated?(Date.parse(t.googleSeenUpdated)||0):0;
+        if(Number(t.updatedAt||0)>visto){
+          body.status=t.hecha?'completed':'needsAction';
+          var u=gApi('PATCH','/lists/'+encodeURIComponent(listId)+'/tasks/'+encodeURIComponent(t.googleId),body);
+          t.googleSeenUpdated=u.updated||t.googleSeenUpdated;enviadas++;
+        }
+      }else{
+        body.status='needsAction';
+        var c=gApi('POST','/lists/'+encodeURIComponent(listId)+'/tasks',body);
+        t.googleId=c.id;t.googleSeenUpdated=c.updated||'';
+        if(t.hecha){
+          var u2=gApi('PATCH','/lists/'+encodeURIComponent(listId)+'/tasks/'+encodeURIComponent(c.id),{status:'completed'});
+          t.googleSeenUpdated=u2.updated||t.googleSeenUpdated;
+        }
+        enviadas++;
+      }
+    });
+    save();renderAll();
+    mostrar('🟢 <b>Listo:</b> '+importadas+' importada(s) de Google, '+actualizadas+' actualizada(s) desde Google, '+enviadas+' enviada(s) a Google. Lista: <b>'+esc(list.title||listId)+'</b>.');
+    toast('✅ Google Tasks sincronizado');
+  }catch(e){
+    mostrar('🔴 <b>Error sincronizando:</b> '+esc(e&&e.message?e.message:e)+'<br>Revisá: Client ID pegado, Google Tasks API activada en tu proyecto, SHA-1 registrada y permiso aceptado al conectar.');
+  }
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
-  renderTrabajos();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderNotas();renderGCal();renderAjustes();updateCronos();
+  renderTrabajos();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();
 }
 (function init(){
   load();
@@ -1206,7 +2009,15 @@ function renderAll(){
   var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   $('fecha-hoy').textContent=diasSem[n.getDay()]+' '+n.getDate()+' de '+meses[n.getMonth()]+' · Tus trabajos, cobros y notas en un solo lugar';
   $('app-titulo').textContent='⚡ '+nombreNegocio();
+  cargarDatalistCatalogo();
   addItemRow('','1','');
+  if(!Array.isArray(DB.plantillas))DB.plantillas=plantillasDefault();
+  if(!DB.googleClientId)DB.googleClientId='';
+  if(!DB.googleTaskListId)DB.googleTaskListId='';
+  if(!Array.isArray(DB.googleListsCache))DB.googleListsCache=[];
+  if(!DB.insCada)DB.insCada=15;
+  if(!DB.insVeces)DB.insVeces=4;
+  if(DB.contextoActual===undefined)DB.contextoActual='';
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   renderAll();calcPre();updateCronos();
   setInterval(updateCronos,1000);
@@ -1219,6 +2030,27 @@ function renderAll(){
       }
     }catch(e){}
   },350);
+  setTimeout(function(){
+    try{
+      if(puenteOK('getDoneKeys')){
+        var keys=String(AndroidBridge.getDoneKeys()||'').split(',').filter(function(x){return x});
+        keys.forEach(function(k){
+          var t=null;DB.tareas.forEach(function(x){if(x.id===k)t=x});
+          if(t&&!t.hecha)toggleTarea(k);
+          AndroidBridge.clearDone(k);
+        });
+        if(keys.length)toast('✓ Tareas marcadas como hechas desde la notificación');
+      }
+    }catch(e){}
+  },900);
+  setTimeout(function(){
+    try{
+      if(puenteOK('getGoogleAuthResult')){
+        var r=AndroidBridge.getGoogleAuthResult();
+        if(r)window.onGoogleAuthResult(r);
+      }
+    }catch(e){}
+  },700);
 })();
 </script>
 </body>

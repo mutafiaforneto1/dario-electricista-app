@@ -166,14 +166,15 @@ small.mut{color:var(--mut)}
     <input id="a-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
     <button class="btn" onclick="crearTrabajoDia()">Guardar trabajo</button>
   </details>
-  <details class="formbox"><summary>＋ Tarea ese día</summary>
+  <details class="formbox" id="tarea-form-box"><summary id="tarea-form-summary">＋ Tarea ese día</summary>
     <input id="a-tarea" placeholder="Ej.: Pasar a presupuestar a lo de Gómez @compras ~30m">
     <input id="a-hora" type="datetime-local">
     <div class="row"><select id="a-estado" style="margin-bottom:9px"><option value="">Estado GTD: automática</option><option value="inbox">📥 Bandeja (inbox)</option><option value="next">✅ Próxima acción</option><option value="waiting">⏳ Esperando respuesta</option><option value="someday">🌙 Algún día</option></select><input id="a-est" type="number" min="0" placeholder="Estimación (min)"></div>
     <label class="flabel">Repetir tarea</label>
     <div class="row"><input id="a-rec-cada" type="number" min="1" value="1" placeholder="Cada"><select id="a-rec-unidad" style="margin-bottom:9px"><option value="">No se repite</option><option value="dias">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select id="a-rec-desde" style="margin-bottom:9px"><option value="vencimiento">desde vencimiento</option><option value="finalizacion">desde finalización</option></select></div>
     <div class="row"><input id="a-rec-dias" placeholder="Días (semanal): lun,mie,vie"><input id="a-rec-veces" type="number" min="1" placeholder="Veces (vacío = siempre)"></div>
-    <button class="btn" onclick="crearTareaDia()">Guardar tarea</button>
+    <button class="btn" id="tarea-guardar-btn" onclick="crearTareaDia()">Guardar tarea</button>
+    <button class="btn ghost" id="tarea-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionTarea()">Cancelar edición</button>
   </details>
   <h3>Todas las tareas</h3>
   <div class="row" id="filtros-estado" style="margin-bottom:8px"></div>
@@ -185,17 +186,23 @@ small.mut{color:var(--mut)}
 <section class="view" id="view-trabajos">
   <h2>Trabajos</h2>
   <p class="sub">Todos tus trabajos entran por WhatsApp: pegá el mensaje del cliente (o compartilo a esta app desde WhatsApp) y se crea el trabajo solo.</p>
-  <details class="formbox" id="wa-box" open><summary>💬 Cargar desde WhatsApp</summary>
-    <label class="flabel">Mensaje del cliente (pegá todo el texto)</label>
+  <details class="formbox" id="trabajo-form-box" open><summary id="n-form-summary">＋ Nuevo trabajo</summary>
+    <label class="flabel">💬 ¿Viene de WhatsApp? Pegá el mensaje y lo leo solo (opcional — después corregís lo que quieras)</label>
     <textarea id="wa-txt" placeholder="Pegá acá el mensaje de WhatsApp… ej.:&#10;Hola Darío, necesito cambiar el tablero de casa. ¿Cuándo podés venir? Soy Ana, 221 555-1234"></textarea>
     <button class="btn ghost" onclick="parseWhatsApp()">Leer mensaje pegado</button>
     <div style="height:10px"></div>
-    <input id="t-cliente" placeholder="Cliente">
-    <input id="t-titulo" placeholder="Título del trabajo">
-    <input id="t-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
-    <div class="row"><input id="t-tel" placeholder="Teléfono"><input id="t-fecha" type="date"></div>
-    <textarea id="t-nota" placeholder="Notas del mensaje…"></textarea>
-    <button class="btn wa big" onclick="crearTrabajoWA()">Crear trabajo</button>
+    <input id="n-titulo" placeholder="Título del trabajo">
+    <div class="row"><input id="n-cliente" placeholder="Cliente"><input id="n-tel" placeholder="Teléfono"></div>
+    <div class="row"><input id="n-fecha" type="date"><input id="n-hora" type="time"></div>
+    <input id="n-direccion" placeholder="📍 Dirección de la obra (calle y número)">
+    <div class="row"><input id="n-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet"><select id="n-estado" style="margin-bottom:9px"><option>Nuevo</option><option>Presupuestado</option><option>Aprobado</option><option>En obra</option><option>Terminado</option><option>Cobrado</option></select></div>
+    <div class="row"><input id="n-estmin" type="number" min="0" placeholder="Estimación (min)"><input id="n-tiempo" type="number" min="0" placeholder="Horas registradas (min)"></div>
+    <div class="row"><select id="n-urgencia" style="margin-bottom:9px"><option value="">Urgencia: sin definir</option><option value="baja">Urgencia baja</option><option value="media">Urgencia media</option><option value="alta">Urgencia alta</option></select><input id="n-estimado" type="number" min="0" placeholder="Presupuesto estimado $"></div>
+    <label class="flabel">Plantilla de obra (opcional: suma su checklist al guardar)</label>
+    <div class="row"><select id="plantilla-select" style="margin-bottom:9px"></select><button class="btn ghost" onclick="aplicarPlantillaTrabajo()">Aplicar plantilla</button></div>
+    <textarea id="n-nota" placeholder="Notas…"></textarea>
+    <button class="btn wa big" id="n-guardar-btn" onclick="guardarTrabajoUnificado()">Guardar trabajo</button>
+    <button class="btn ghost" id="n-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionTrabajo()">Cancelar edición</button>
   </details>
   <details class="formbox" id="import-box"><summary>📥 Importar chat exportado de WhatsApp</summary>
     <p class="sub">Dos formas: <b>1)</b> el archivo <b>procesado</b> (novedades.json, con los audios ya transcriptos y el contexto armado por Groq) — se guarda solo, fusionando con el trabajo del cliente si ya existe. <b>2)</b> el <b>_chat.txt</b> suelto que viene adentro del zip exportado — lo leo acá y te dejo el trabajo listo para revisar (los audios figuran por nombre, sin transcribir).</p>
@@ -208,16 +215,7 @@ small.mut{color:var(--mut)}
     <input id="im-proyecto" placeholder="Proyecto (opcional)">
     <button class="btn big" onclick="guardarDesdeChatImportado()">Guardar trabajo con historial 💬</button>
   </details>
-  <details class="formbox"><summary>＋ Trabajo manual</summary>
-    <label class="flabel">Plantilla de obra (crea el trabajo con su checklist)</label>
-    <div class="row"><select id="plantilla-select" style="margin-bottom:9px"></select><button class="btn ghost" onclick="aplicarPlantillaTrabajo()">＋ Con plantilla</button></div>
-    <input id="m-titulo" placeholder="Título del trabajo">
-    <div class="row"><input id="m-cliente" placeholder="Cliente"><input id="m-tel" placeholder="Teléfono"></div>
-    <input id="m-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
-    <input id="m-fecha" type="date">
-    <textarea id="m-nota" placeholder="Notas…"></textarea>
-    <button class="btn" onclick="crearTrabajoManual()">Guardar trabajo</button>
-  </details>
+  <!-- El formulario manual y el de WhatsApp se unificaron arriba en uno solo (crear/editar) -->
   <div class="row" style="margin-bottom:8px">
     <button class="sbtn" id="vista-lista-btn" onclick="vistaTrabajos='lista';renderTrabajos()">☰ Lista</button>
     <button class="sbtn" id="vista-tablero-btn" onclick="vistaTablero()">▦ Tablero</button>
@@ -231,7 +229,7 @@ small.mut{color:var(--mut)}
 <section class="view" id="view-presupuestos">
   <h2>Presupuestos</h2>
   <p class="sub">Armá el presupuesto, generá el texto prolijo y envialo por WhatsApp en un toque.</p>
-  <details class="formbox" open><summary>＋ Nuevo presupuesto</summary>
+  <details class="formbox" id="presu-form-box" open><summary id="p-form-summary">＋ Nuevo presupuesto</summary>
     <label class="flabel">Trabajo (opcional, trae cliente y teléfono)</label>
     <select id="p-trabajo" onchange="presuTrabajoCambio()"><option value="">— Cliente libre —</option></select>
     <div class="row"><input id="p-cliente" placeholder="Cliente"><input id="p-tel" placeholder="Teléfono"></div>
@@ -245,7 +243,8 @@ small.mut{color:var(--mut)}
     <div class="row"><input id="p-tarifa" type="number" min="0" placeholder="Tu hora $ (se guarda sola)" onchange="guardarTarifa(this.value)"><button class="btn ghost" onclick="cargarHorasEnPresu()">⏱ Horas del trabajo</button></div>
     <div class="row"><input id="p-mano" type="number" min="0" placeholder="Mano de obra $" oninput="calcPre()"><input id="p-validez" type="number" min="1" value="15" placeholder="Validez días"></div>
     <div class="totalprev" id="p-total">Total: $0</div>
-    <button class="btn big" onclick="crearPresupuesto()">Crear presupuesto</button>
+    <button class="btn big" id="p-guardar-btn" onclick="crearPresupuesto()">Crear presupuesto</button>
+    <button class="btn ghost" id="p-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionPresu()">Cancelar edición</button>
   </details>
   <div id="presupuestos-lista"></div>
 </section>
@@ -269,11 +268,12 @@ small.mut{color:var(--mut)}
 <section class="view" id="view-materiales">
   <h2>Materiales</h2>
   <p class="sub">Lista de compras con precios de referencia. Tachá lo que ya compraste.</p>
-  <details class="formbox" open><summary>＋ Agregar material</summary>
+  <details class="formbox" id="mat-form-box" open><summary id="mat-form-summary">＋ Agregar material</summary>
     <input id="mat-nombre" placeholder="Ej.: Cable 2,5 mm × 100 m">
     <div class="row"><input id="mat-cant" type="number" min="0" step="any" placeholder="Cantidad"><input id="mat-precio" type="number" min="0" placeholder="Precio $"></div>
     <input id="mat-prov" placeholder="Proveedor / lugar (opcional)">
-    <button class="btn" onclick="crearMaterial()">Agregar a la lista</button>
+    <button class="btn" id="mat-guardar-btn" onclick="crearMaterial()">Agregar a la lista</button>
+    <button class="btn ghost" id="mat-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionMaterial()">Cancelar edición</button>
   </details>
   <div class="stat" style="margin-bottom:12px"><b id="mat-total">$0</b><span>Total estimado por comprar</span></div>
   <div id="materiales-lista"></div>
@@ -409,7 +409,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.4</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.5</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -427,6 +427,7 @@ small.mut{color:var(--mut)}
       <li>La app abre el trabajo ya cargado: revisá cliente, teléfono y fecha, y tocá <b>Crear trabajo</b>. También podés pegar el texto a mano en la pestaña Trabajos.</li>
       <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
       <li><b>Chat completo:</b> en WhatsApp, ⋮ → Más → <b>Exportar chat</b> activando “Adjuntar archivos multimedia”. En <b>Trabajos → Importar chat exportado</b> podés cargar el archivo procesado (novedades.json, con audios transcriptos y contexto armados por Groq) o el <b>_chat.txt</b> suelto del zip. El trabajo guarda todo el historial 💬 y, si el cliente ya tiene un trabajo abierto, se fusiona ahí sin duplicar.</li>
+      <li>Todo se puede <b>editar</b>: cada trabajo tiene botón <b>✏️ Editar</b> y abre el mismo formulario con todos los campos (cliente, teléfono, fecha y hora, dirección con botón Maps, proyecto, estado, estimación, urgencia, estimado, notas y horas). Lo mismo para presupuestos, materiales y tareas (✏️ en cada tarjeta).</li>
     </ol>
     <h4>📋 Presupuestar y cobrar</h4>
     <ol>
@@ -681,6 +682,7 @@ function tareaHTML(t,full){
     btns+='<button class="sbtn" title="Recordatorio insistente (repite hasta que la taches)" onclick="toggleInsistente(\''+t.id+'\')">'+(t.insistente?'🔂 Sí':'🔂')+'</button>';
     btns+='<button class="sbtn" title="Recordatorio" onclick="toggleRecordatorio(\''+t.id+'\')">'+(t.remindAt?'⏰ Sí':'⏰')+'</button>';
     btns+='<button class="sbtn" title="Agregar a Google Calendar" onclick="addTareaAGCal(\''+t.id+'\')">📅</button>';
+    btns+='<button class="sbtn" title="Editar tarea" onclick="editarTarea(\''+t.id+'\')">✏️</button>';
   }
   btns+='<button class="iconbtn" onclick="borrarTarea(\''+t.id+'\')">🗑</button>';
   var h='<div class="listrow"><div class="chk '+(t.hecha?'done':'')+'" onclick="toggleTarea(\''+t.id+'\')">✓</div><div class="grow"><div class="t '+(t.hecha?'done-t':'')+'">'+esc(t.texto)+'</div><div class="m">'+esc(metaTarea(t))+'</div>'+(full?selectEstadoGTD(t):'')+'</div>'+btns+'</div>';
@@ -878,7 +880,7 @@ function renderDia(){
   DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
   DB.tareas.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+=tareaHTML(t)});
   $('dia-lista').innerHTML=html||'<div class="empty">Nada cargado este día.</div>';
-  $('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-estado').value='';$('a-rec-cada').value='1';$('a-rec-unidad').value='';$('a-rec-desde').value='vencimiento';$('a-rec-dias').value='';$('a-rec-veces').value='';
+  if(!tareaEditId){$('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-estado').value='';$('a-rec-cada').value='1';$('a-rec-unidad').value='';$('a-rec-desde').value='vencimiento';$('a-rec-dias').value='';$('a-rec-veces').value=''}
 }
 /* ---------- Trabajos ---------- */
 function parseWhatsApp(){
@@ -891,22 +893,99 @@ function parseWhatsApp(){
   if(!cliente){cliente='Cliente de WhatsApp';titulo=lineas[0]||'Trabajo de WhatsApp'}
   titulo=titulo.replace(/^(hola[,\s]*)?(dar[ií]o[,\s]*)?/i,'');
   if(titulo.length>90)titulo=titulo.slice(0,90);
-  $('t-cliente').value=cliente;$('t-tel').value=tel;$('t-titulo').value=titulo;$('t-nota').value=txt;
-  toast('Mensaje leído ✓ Revisá los datos y creá el trabajo');
+  $('n-cliente').value=cliente;$('n-tel').value=tel;$('n-titulo').value=titulo;$('n-nota').value=txt;
+  toast('Mensaje leído ✓ Revisá/corregí los datos y guardá');
 }
-function crearTrabajoWA(){
-  var titulo=$('t-titulo').value.trim(),cliente=$('t-cliente').value.trim();
-  if(!titulo&&!cliente){toast('Pegá el mensaje y tocá “Leer mensaje pegado”, o cargá los datos');return}
-  DB.trabajos.unshift({id:uid(),titulo:titulo||'Trabajo de WhatsApp',cliente:cliente||'Cliente de WhatsApp',tel:$('t-tel').value.trim(),fecha:$('t-fecha').value||hoyISO(),estado:'Nuevo',origen:'WhatsApp',nota:$('t-nota').value.trim(),proyecto:$('t-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
-  $('wa-txt').value='';$('t-cliente').value='';$('t-titulo').value='';$('t-tel').value='';$('t-nota').value='';$('t-proyecto').value='';
-  save();renderAll();toast('Trabajo creado desde WhatsApp 💬');
+var trabajoEditId=null,plantillaPendiente=null;
+function origenTrabajoForm(){return $('wa-txt').value.trim()?'WhatsApp':'Manual'}
+function resetTrabajoForm(){
+  ['n-titulo','n-cliente','n-tel','n-hora','n-direccion','n-proyecto','n-estmin','n-tiempo','n-estimado','n-nota','wa-txt'].forEach(function(id){var e=$(id);if(e)e.value=''});
+  $('n-fecha').value=hoyISO();
+  $('n-estado').value='Nuevo';
+  $('n-urgencia').value='';
+  plantillaPendiente=null;
 }
-function crearTrabajoManual(){
-  var titulo=$('m-titulo').value.trim();if(!titulo){toast('Escribí el título del trabajo');return}
-  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('m-cliente').value.trim(),tel:$('m-tel').value.trim(),fecha:$('m-fecha').value||hoyISO(),estado:'Nuevo',origen:'Manual',nota:$('m-nota').value.trim(),proyecto:$('m-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
-  $('m-titulo').value='';$('m-cliente').value='';$('m-tel').value='';$('m-nota').value='';$('m-proyecto').value='';
-  save();renderAll();toast('Trabajo guardado ✓');
+function cancelarEdicionTrabajo(){
+  trabajoEditId=null;
+  resetTrabajoForm();
+  $('n-form-summary').textContent='＋ Nuevo trabajo';
+  $('n-guardar-btn').textContent='Guardar trabajo';
+  $('n-cancelar-btn').style.display='none';
 }
+function guardarTrabajoUnificado(){
+  var titulo=$('n-titulo').value.trim(),cliente=$('n-cliente').value.trim();
+  if(!titulo&&!cliente){toast('Cargá al menos título o cliente (o pegá el mensaje de WhatsApp)');return}
+  var tiempoMin=parseInt($('n-tiempo').value,10)||0;
+  var datos={
+    titulo:titulo||'Trabajo de WhatsApp',
+    cliente:cliente,
+    tel:$('n-tel').value.trim(),
+    fecha:$('n-fecha').value||hoyISO(),
+    hora:$('n-hora').value||'',
+    direccion:$('n-direccion').value.trim(),
+    proyecto:$('n-proyecto').value.trim(),
+    estado:$('n-estado').value||'Nuevo',
+    estMin:parseInt($('n-estmin').value,10)||0,
+    urgencia:$('n-urgencia').value||'',
+    estimado:parseFloat($('n-estimado').value)||0,
+    nota:$('n-nota').value.trim(),
+    tiempoMs:tiempoMin*60000
+  };
+  if(trabajoEditId){
+    var t=null;
+    DB.trabajos.forEach(function(x){if(x.id===trabajoEditId)t=x});
+    if(t){
+      var estabaCorriendo=!!t.timerStart;
+      for(var k in datos)t[k]=datos[k];
+      if(plantillaPendiente)t.checklist=plantillaPendiente;
+      t.timerStart=estabaCorriendo?Date.now():0;
+      if(datos.estado==='Aprobado'||datos.estado==='Rechazado')t.esperandoDesde='';
+      toast('✏️ Trabajo actualizado ✓');
+    }
+    trabajoEditId=null;
+    $('n-form-summary').textContent='＋ Nuevo trabajo';
+    $('n-guardar-btn').textContent='Guardar trabajo';
+    $('n-cancelar-btn').style.display='none';
+  }else{
+    datos.id=uid();
+    datos.origen=origenTrabajoForm();
+    datos.timerStart=0;
+    datos.checklist=plantillaPendiente||[];
+    datos.historial=[];
+    DB.trabajos.unshift(datos);
+    toast('Trabajo guardado ✓'+(datos.origen==='WhatsApp'?' (desde WhatsApp 💬)':''));
+  }
+  resetTrabajoForm();
+  save();renderAll();
+}
+function editarTrabajo(id){
+  var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  trabajoEditId=id;
+  plantillaPendiente=null;
+  $('n-titulo').value=t.titulo||'';
+  $('n-cliente').value=t.cliente||'';
+  $('n-tel').value=t.tel||'';
+  $('n-fecha').value=t.fecha||hoyISO();
+  $('n-hora').value=t.hora||'';
+  $('n-direccion').value=t.direccion||'';
+  $('n-proyecto').value=t.proyecto||'';
+  $('n-estado').value=t.estado||'Nuevo';
+  $('n-estmin').value=Number(t.estMin)||'';
+  $('n-tiempo').value=Math.round(trabajoTiempoMs(t)/60000)||'';
+  $('n-urgencia').value=t.urgencia||'';
+  $('n-estimado').value=Number(t.estimado)||'';
+  $('n-nota').value=t.nota||'';
+  $('wa-txt').value='';
+  $('n-form-summary').textContent='✏️ Editando: '+t.titulo;
+  $('n-guardar-btn').textContent='💾 Guardar cambios';
+  $('n-cancelar-btn').style.display='';
+  go('trabajos');
+  var box=$('trabajo-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+  toast('✏️ Editando “'+t.titulo+'” — todo se puede cambiar');
+}
+function crearTrabajoWA(){guardarTrabajoUnificado()}
+function crearTrabajoManual(){guardarTrabajoUnificado()}
 function crearTrabajoDia(){
   var titulo=$('a-titulo').value.trim();if(!titulo){toast('Escribí el título del trabajo');return}
   DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('a-cliente').value.trim(),tel:$('a-tel').value.trim(),fecha:selDia,estado:'Nuevo',origen:'Agenda',nota:'',proyecto:$('a-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
@@ -919,7 +998,39 @@ function crearTareaDia(){
   if(dtl){p.fecha=dtl.slice(0,10);p.hora=dtl.slice(11,16);p.remindAt=new Date(dtl).getTime()}
   var est=parseInt($('a-est').value,10);if(est>0)p.estMin=est;
   var recForm=leerRecurrenciaForm();
-  nuevaTareaDesde(p,{recorrencia:recForm,recQuedan:(recForm&&recForm.veces)||0,estadoGTD:$('a-estado').value||''});
+  var estadoSel=$('a-estado').value||'';
+  if(tareaEditId){
+    var t=null;
+    DB.tareas.forEach(function(x){if(x.id===tareaEditId)t=x});
+    if(t){
+      cancelTareaReminder(t.id);
+      t.texto=p.texto||v;
+      t.fecha=p.fecha;
+      if(dtl||p.hora){t.hora=p.hora;t.remindAt=p.remindAt||0}
+      else if(t.remindAt){
+        var ms=msDesdeISO(p.fecha,t.hora||'09:00');
+        t.remindAt=ms>Date.now()?ms:0;
+      }
+      t.estMin=est||0;
+      if(p.contextos.length)t.contextos=p.contextos;
+      if(p.tags.length)t.tags=p.tags;
+      if(p.proyecto)t.proyecto=p.proyecto;
+      t.recorrencia=recForm;
+      t.recQuedan=(recForm&&recForm.veces)||0;
+      t.repeat='';
+      if(estadoSel)t.estadoGTD=estadoSel;
+      t.updatedAt=Date.now();
+      tareaEditId=null;
+      $('tarea-form-summary').textContent='＋ Tarea ese día';
+      $('tarea-guardar-btn').textContent='Guardar tarea';
+      $('tarea-cancelar-btn').style.display='none';
+      if(t.remindAt)scheduleTareaReminder(t);
+      save();renderAll();toast('✏️ Tarea actualizada ✓ '+fechaEs(t.fecha));
+      return;
+    }
+    tareaEditId=null;
+  }
+  nuevaTareaDesde(p,{recorrencia:recForm,recQuedan:(recForm&&recForm.veces)||0,estadoGTD:estadoSel});
   save();renderAll();toast('Tarea agregada ✓ '+fechaEs(p.fecha)+(p.remindAt?' ⏰ '+horaDeMs(p.remindAt):''));
 }
 var ESTADOS_TRABAJO=['Nuevo','Presupuestado','Aprobado','En obra','Terminado','Cobrado'];
@@ -953,12 +1064,12 @@ function renderTrabajos(){
     var ops='';ESTADOS_TRABAJO.forEach(function(e){ops+='<option '+(t.estado===e?'selected':'')+'>'+e+'</option>'});
     var pre=trabajoPresupuesto(t.id),meta='';
     if(pre)meta=fmt(totalPresu(pre))+' · saldo '+fmt(saldoPresu(pre));
-    var metaExtra=(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'')+((Array.isArray(t.historial)&&t.historial.length)?'<br>💬 Historial del chat: '+t.historial.length+' mensajes <button class="sbtn" onclick="verHistorialTrabajo(\''+t.id+'\')">Ver</button>':'')+((Array.isArray(t.checklist)&&t.checklist.length)?'<br>☑ Checklist: '+t.checklist.filter(function(c){return c.hecha}).length+'/'+t.checklist.length+' <button class="sbtn" onclick="verChecklistTrabajo(\''+t.id+'\')">Ver</button>':'');
+    var metaExtra=((t.direccion)?'<br>📍 '+esc(t.direccion)+' <button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.direccion)+'\',\'_blank\')">Maps</button>':'')+((Number(t.estimado)>0)?'<br>💰 Estimado: '+fmt(t.estimado):'')+(t.urgencia?'<br>🚦 Urgencia: <span class="badge '+(t.urgencia==='alta'?'b-rech':(t.urgencia==='media'?'b-obra':'b-term'))+'">'+esc(t.urgencia)+'</span>':'')+(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'')+((Array.isArray(t.historial)&&t.historial.length)?'<br>💬 Historial del chat: '+t.historial.length+' mensajes <button class="sbtn" onclick="verHistorialTrabajo(\''+t.id+'\')">Ver</button>':'')+((Array.isArray(t.checklist)&&t.checklist.length)?'<br>☑ Checklist: '+t.checklist.filter(function(c){return c.hecha}).length+'/'+t.checklist.length+' <button class="sbtn" onclick="verChecklistTrabajo(\''+t.id+'\')">Ver</button>':'');
     h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(t.titulo)+'</h4>'+badgeEstado(t.estado)+'</div>'
-      +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
+      +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+(t.hora?' '+esc(t.hora):'')+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
       +(t.nota?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(t.nota.slice(0,260))+'</div>':'')
       +'<div class="row" style="margin-top:10px"><select style="margin:0;flex:1" onchange="cambiarEstadoTrabajo(\''+t.id+'\',this.value)">'+ops+'</select>'+tel+'</div>'
-      +'<div class="row" style="margin-top:8px"><button class="btn '+(t.timerStart?'danger':'')+'" onclick="toggleTimerTrabajo(\''+t.id+'\')">'+(t.timerStart?'⏸ Detener':'▶ Cronómetro')+'</button><button class="btn ghost" onclick="addTrabajoAGCal(\''+t.id+'\')">📅 Google</button><button class="iconbtn" onclick="borrarTrabajo(\''+t.id+'\')">🗑</button></div></div>';
+      +'<div class="row" style="margin-top:8px"><button class="btn '+(t.timerStart?'danger':'')+'" onclick="toggleTimerTrabajo(\''+t.id+'\')">'+(t.timerStart?'⏸ Detener':'▶ Cronómetro')+'</button><button class="btn ghost" onclick="editarTrabajo(\''+t.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="addTrabajoAGCal(\''+t.id+'\')">📅 Google</button><button class="iconbtn" onclick="borrarTrabajo(\''+t.id+'\')">🗑</button></div></div>';
   });
   $('trabajos-lista').innerHTML=h;
 }
@@ -972,7 +1083,7 @@ function escribirWA(tel){
 window.recibirWhatsApp=function(txt){
   if(!txt)return;
   go('trabajos');
-  var box=$('wa-box');if(box)box.open=true;
+  var box=$('trabajo-form-box');if(box)box.open=true;
   $('wa-txt').value=txt;parseWhatsApp();
   setTimeout(function(){var b=document.getElementById('wa-txt');if(b)b.scrollIntoView()},100);
   toast('Mensaje de WhatsApp recibido 💬');
@@ -1021,15 +1132,61 @@ function cargarHorasEnPresu(){
   $('p-mano').value=mano;calcPre();
   toast('⏱ '+fmtDurMs(ms)+' × '+fmt(tarifa)+'/h = '+fmt(mano)+' de mano de obra');
 }
+var presupuestoEditId=null;
+function resetPresuForm(){
+  presupuestoEditId=null;
+  $('p-items').innerHTML='';addItemRow('','1','');
+  $('p-mano').value='';$('p-cliente').value='';$('p-tel').value='';$('p-trabajo').value='';
+  $('p-form-summary').textContent='＋ Nuevo presupuesto';
+  $('p-guardar-btn').textContent='Crear presupuesto';
+  $('p-cancelar-btn').style.display='none';
+  calcPre();
+}
+function cancelarEdicionPresu(){resetPresuForm();toast('Edición cancelada')}
+function editarPresupuesto(id){
+  var p=null;DB.presupuestos.forEach(function(x){if(x.id===id)p=x});if(!p)return;
+  presupuestoEditId=id;
+  renderSelectTrabajos();
+  $('p-trabajo').value=p.trabajoId||'';
+  $('p-cliente').value=p.cliente||'';
+  $('p-tel').value=p.tel||'';
+  $('p-mano').value=Number(p.mano)||'';
+  $('p-validez').value=p.validez||15;
+  $('p-items').innerHTML='';
+  (p.items||[]).forEach(function(it){addItemRow(it.desc,it.cant,it.precio)});
+  addItemRow('','1','');
+  calcPre();
+  $('p-form-summary').textContent='✏️ Editando presupuesto de '+p.cliente;
+  $('p-guardar-btn').textContent='💾 Guardar cambios';
+  $('p-cancelar-btn').style.display='';
+  go('presupuestos');
+  var box=$('presu-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+}
 function crearPresupuesto(){
   var items=leerItems();
   var cliente=$('p-cliente').value.trim();
   if(!items.length&&!(parseFloat($('p-mano').value)>0)){toast('Agregá al menos un ítem o la mano de obra');return}
+  if(presupuestoEditId){
+    var pre=null;
+    DB.presupuestos.forEach(function(x){if(x.id===presupuestoEditId)pre=x});
+    if(pre){
+      pre.trabajoId=$('p-trabajo').value||'';
+      pre.cliente=cliente||'Cliente';
+      pre.tel=$('p-tel').value.trim();
+      pre.items=items;
+      pre.mano=parseFloat($('p-mano').value)||0;
+      pre.validez=parseInt($('p-validez').value,10)||15;
+    }
+    resetPresuForm();
+    save();renderAll();calcPre();toast('✏️ Presupuesto actualizado ✓');
+    return;
+  }
   var pre={id:uid(),trabajoId:$('p-trabajo').value||'',cliente:cliente||'Cliente',tel:$('p-tel').value.trim(),items:items,mano:parseFloat($('p-mano').value)||0,validez:parseInt($('p-validez').value,10)||15,estado:'Borrador',fecha:hoyISO()};
   DB.presupuestos.unshift(pre);
   var tid=pre.trabajoId;
   if(tid)DB.trabajos.forEach(function(t){if(t.id===tid&&t.estado==='Nuevo')t.estado='Presupuestado'});
-  $('p-items').innerHTML='';addItemRow('','1','');$('p-mano').value='';$('p-cliente').value='';$('p-tel').value='';$('p-trabajo').value='';
+  resetPresuForm();
   save();renderAll();calcPre();toast('Presupuesto creado ✓ Ya podés enviarlo por WhatsApp');
 }
 function textoPresupuesto(p){
@@ -1050,7 +1207,7 @@ function renderPresupuestos(){
       +'<div class="meta">'+fechaEs(p.fecha)+' · válido '+(p.validez||15)+' días</div>'+items
       +'<div class="totalprev" style="margin-top:8px">Total: '+fmt(totalPresu(p))+' <small class="mut" style="font-size:13px;font-weight:600">· saldo '+fmt(saldoPresu(p))+'</small></div>'
       +'<div class="row"><select style="margin:0" onchange="cambiarEstadoPresu(\''+p.id+'\',this.value)">'+ops+'</select></div>'
-      +'<div class="row" style="margin-top:8px"><button class="btn wa" onclick="enviarPresuWA(\''+p.id+'\')">💬 Enviar por WhatsApp</button><button class="btn ghost" onclick="verPresuTexto(\''+p.id+'\')">Ver texto</button><button class="iconbtn" onclick="borrarPresupuesto(\''+p.id+'\')">🗑</button></div></div>';
+      +'<div class="row" style="margin-top:8px"><button class="btn wa" onclick="enviarPresuWA(\''+p.id+'\')">💬 Enviar por WhatsApp</button><button class="btn ghost" onclick="editarPresupuesto(\''+p.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="verPresuTexto(\''+p.id+'\')">Ver texto</button><button class="iconbtn" onclick="borrarPresupuesto(\''+p.id+'\')">🗑</button></div></div>';
   });
   $('presupuestos-lista').innerHTML=h;
 }
@@ -1134,15 +1291,51 @@ function renderMateriales(){
   var h='';
   DB.materiales.forEach(function(m){
     if(!m.comprado)total+=(Number(m.cant)||0)*(Number(m.precio)||0);
-    h+='<div class="listrow"><div class="chk '+(m.comprado?'done':'')+'" onclick="toggleMaterial(\''+m.id+'\')">✓</div><div class="grow"><div class="t '+(m.comprado?'done-t':'')+'">'+esc(m.nombre)+'</div><div class="m">Cant: '+esc(m.cant)+' · '+fmt((Number(m.cant)||0)*(Number(m.precio)||0))+(m.prov?' · '+esc(m.prov):'')+'</div></div><button class="iconbtn" onclick="borrarMaterial(\''+m.id+'\')">🗑</button></div>';
+    h+='<div class="listrow"><div class="chk '+(m.comprado?'done':'')+'" onclick="toggleMaterial(\''+m.id+'\')">✓</div><div class="grow"><div class="t '+(m.comprado?'done-t':'')+'">'+esc(m.nombre)+'</div><div class="m">Cant: '+esc(m.cant)+' · '+fmt((Number(m.cant)||0)*(Number(m.precio)||0))+(m.prov?' · '+esc(m.prov):'')+'</div></div><button class="sbtn" onclick="editarMaterial(\''+m.id+'\')">✏️</button><button class="iconbtn" onclick="borrarMaterial(\''+m.id+'\')">🗑</button></div>';
   });
   $('materiales-lista').innerHTML=h||'<div class="empty">No hay materiales cargados.<br>Agregá lo que necesitás comprar para la próxima obra.</div>';
   $('mat-total').textContent=fmt(total);
 }
+var materialEditId=null;
+function resetMatForm(){
+  materialEditId=null;
+  $('mat-nombre').value='';$('mat-cant').value='';$('mat-precio').value='';$('mat-prov').value='';
+  $('mat-form-summary').textContent='＋ Agregar material';
+  $('mat-guardar-btn').textContent='Agregar a la lista';
+  $('mat-cancelar-btn').style.display='none';
+}
+function cancelarEdicionMaterial(){resetMatForm()}
+function editarMaterial(id){
+  var m=null;DB.materiales.forEach(function(x){if(x.id===id)m=x});if(!m)return;
+  materialEditId=id;
+  $('mat-nombre').value=m.nombre||'';
+  $('mat-cant').value=m.cant||'';
+  $('mat-precio').value=m.precio||'';
+  $('mat-prov').value=m.prov||'';
+  $('mat-form-summary').textContent='✏️ Editando material';
+  $('mat-guardar-btn').textContent='💾 Guardar cambios';
+  $('mat-cancelar-btn').style.display='';
+  go('materiales');
+  var box=$('mat-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+}
 function crearMaterial(){
   var n=$('mat-nombre').value.trim();if(!n){toast('Escribí el material');return}
+  if(materialEditId){
+    DB.materiales.forEach(function(m){
+      if(m.id===materialEditId){
+        m.nombre=n;
+        m.cant=parseFloat($('mat-cant').value)||1;
+        m.precio=parseFloat($('mat-precio').value)||0;
+        m.prov=$('mat-prov').value.trim();
+      }
+    });
+    resetMatForm();
+    save();renderMateriales();toast('✏️ Material actualizado ✓');
+    return;
+  }
   DB.materiales.unshift({id:uid(),nombre:n,cant:parseFloat($('mat-cant').value)||1,precio:parseFloat($('mat-precio').value)||0,prov:$('mat-prov').value.trim(),comprado:false});
-  $('mat-nombre').value='';$('mat-cant').value='';$('mat-precio').value='';$('mat-prov').value='';
+  resetMatForm();
   save();renderMateriales();toast('Material agregado ✓');
 }
 function toggleMaterial(id){DB.materiales.forEach(function(m){if(m.id===id)m.comprado=!m.comprado});save();renderMateriales();}
@@ -1773,10 +1966,9 @@ function aplicarPlantillaTrabajo(){
   var i=sel?parseInt(sel.value,10):0;
   var tpl=DB.plantillas&&DB.plantillas[i];
   if(!tpl){toast('Elegí una plantilla');return}
-  var titulo=($('m-titulo').value.trim())||tpl.nombre;
-  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('m-cliente').value.trim(),tel:$('m-tel').value.trim(),fecha:$('m-fecha').value||hoyISO(),estado:'Nuevo',origen:'Plantilla',nota:'',proyecto:$('m-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0,checklist:(tpl.subs||[]).map(function(s){return {texto:s,hecha:false}})});
-  $('m-titulo').value='';$('m-cliente').value='';$('m-tel').value='';$('m-nota').value='';$('m-proyecto').value='';
-  save();renderAll();toast('📋 Trabajo creado con la plantilla “'+tpl.nombre+'”');
+  plantillaPendiente=(tpl.subs||[]).map(function(s){return {texto:s,hecha:false}});
+  if(!$('n-titulo').value.trim())$('n-titulo').value=tpl.nombre;
+  toast('📋 Plantilla “'+tpl.nombre+'” aplicada: completá los datos y tocá Guardar');
 }
 function verChecklistTrabajo(id){
   var t=null;DB.trabajos.forEach(function(x){if(x.id===id)t=x});if(!t)return;
@@ -1995,6 +2187,38 @@ function sincronizarGTareas(){
     mostrar('🔴 <b>Error sincronizando:</b> '+esc(e&&e.message?e.message:e)+'<br>Revisá: Client ID pegado, Google Tasks API activada en tu proyecto, SHA-1 registrada y permiso aceptado al conectar.');
   }
 }
+/* ---------- Edición de tareas (v1.5) ---------- */
+var tareaEditId=null;
+function editarTarea(id){
+  var t=null;DB.tareas.forEach(function(x){if(x.id===id)t=x});if(!t)return;
+  tareaEditId=id;
+  selDia=t.fecha||selDia||hoyISO();
+  $('a-tarea').value=t.texto||'';
+  $('a-hora').value=(t.fecha||'')+(t.hora?'T'+t.hora:'');
+  $('a-est').value=Number(t.estMin)||'';
+  $('a-estado').value=t.estadoGTD||'';
+  var rec=normalizarRecurrencia(t);
+  $('a-rec-cada').value=rec?(rec.cada||1):1;
+  $('a-rec-unidad').value=rec?rec.unidad:'';
+  $('a-rec-desde').value=rec?(rec.desde||'vencimiento'):'vencimiento';
+  var diasN=['dom','lun','mar','mié','jue','vie','sáb'];
+  $('a-rec-dias').value=(rec&&rec.diasSemana)?rec.diasSemana.map(function(dd){return diasN[dd]}).join(','):'';
+  $('a-rec-veces').value=(rec&&rec.veces)?(t.recQuedan||rec.veces):'';
+  $('tarea-form-summary').textContent='✏️ Editando tarea';
+  $('tarea-guardar-btn').textContent='💾 Guardar cambios';
+  $('tarea-cancelar-btn').style.display='';
+  go('agenda');
+  renderCal();renderDia();
+  var box=$('tarea-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+}
+function cancelarEdicionTarea(){
+  tareaEditId=null;
+  $('tarea-form-summary').textContent='＋ Tarea ese día';
+  $('tarea-guardar-btn').textContent='Guardar tarea';
+  $('tarea-cancelar-btn').style.display='none';
+  renderDia();
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
@@ -2004,7 +2228,7 @@ function renderAll(){
   load();
   var f=hoyISO();
   selDia=f;var n=new Date();calCursor=new Date(n.getFullYear(),n.getMonth(),1);
-  $('t-fecha').value=f;$('m-fecha').value=f;
+  $('n-fecha').value=f;
   var diasSem=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   $('fecha-hoy').textContent=diasSem[n.getDay()]+' '+n.getDate()+' de '+meses[n.getMonth()]+' · Tus trabajos, cobros y notas en un solo lugar';

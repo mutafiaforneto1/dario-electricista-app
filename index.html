@@ -7,17 +7,20 @@
 <title>Darío Electricista</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
 <style>
-:root{--bg:#0f141b;--card:#1a2230;--card2:#141b27;--line:#2b3a4f;--input:#0f1722;--txt:#eef2f7;--mut:#94a3b8;--acc:#fbbf24;--acc-d:#111827;--grn:#22c55e;--blu:#38bdf8;--vio:#a78bfa;--red:#f87171;--r:16px}
+:root{--bg:#0f141b;--card:#1a2230;--card2:#141b27;--line:#2b3a4f;--input:#0f1722;--txt:#eef2f7;--mut:#94a3b8;--acc:#fbbf24;--acc-d:#111827;--grn:#22c55e;--blu:#38bdf8;--vio:#a78bfa;--red:#f87171;--r:16px;--ancho:760px}
+[data-tema="claro"]{--bg:#eef2f7;--card:#ffffff;--card2:#e2e8f0;--line:#cbd5e1;--input:#ffffff;--txt:#0f172a;--mut:#5b6b82}
+.swatch{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;padding:0;flex:0 0 auto}
+.swatch.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--acc)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:40px}
-header{position:sticky;top:0;z-index:30;background:#0f141bf2;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.hwrap{max-width:760px;margin:0 auto;padding:12px 14px 6px}
+header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.hwrap{max-width:var(--ancho);margin:0 auto;padding:12px 14px 6px}
 h1{font-size:21px;margin:0}.hwrap p{margin:2px 0 8px;color:var(--mut);font-size:13px}
-nav{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;max-width:760px;margin:0 auto;scrollbar-width:none}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;max-width:var(--ancho);margin:0 auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:8px 13px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
 .tab.on{background:var(--acc);color:var(--acc-d);border-color:var(--acc)}
-main{max-width:760px;margin:0 auto;padding:14px}
+main{max-width:var(--ancho);margin:0 auto;padding:14px}
 .view{display:none}.view.on{display:block}
 h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:14px 0 8px}
 p.sub{color:var(--mut);font-size:13px;margin:0 0 12px;line-height:1.45}
@@ -402,6 +405,30 @@ small.mut{color:var(--mut)}
   </div>
 
   <div class="card">
+    <h4 style="margin:0 0 6px">🎨 Interfaz — a tu gusto</h4>
+    <label class="flabel">Tema</label>
+    <select id="aj-tema" onchange="guardarTema(this.value)"><option value="oscuro">🌙 Oscuro (actual)</option><option value="claro">☀️ Claro</option></select>
+    <label class="flabel">Color de acento (botones y destacados)</label>
+    <div class="row" style="margin-bottom:12px">
+      <button class="swatch" data-color="#fbbf24" style="background:#fbbf24" title="Ámbar" onclick="guardarAcento('#fbbf24')"></button>
+      <button class="swatch" data-color="#38bdf8" style="background:#38bdf8" title="Azul" onclick="guardarAcento('#38bdf8')"></button>
+      <button class="swatch" data-color="#4ade80" style="background:#4ade80" title="Verde" onclick="guardarAcento('#4ade80')"></button>
+      <button class="swatch" data-color="#a78bfa" style="background:#a78bfa" title="Violeta" onclick="guardarAcento('#a78bfa')"></button>
+      <button class="swatch" data-color="#f87171" style="background:#f87171" title="Rojo" onclick="guardarAcento('#f87171')"></button>
+      <button class="swatch" data-color="#f472b6" style="background:#f472b6" title="Rosa" onclick="guardarAcento('#f472b6')"></button>
+    </div>
+    <div class="row">
+      <div><label class="flabel">Tamaño del texto</label><select id="aj-tamano" onchange="guardarTamano(this.value)"><option value="compacta">Compacta</option><option value="normal">Normal</option><option value="grande">Grande</option></select></div>
+      <div><label class="flabel">Ancho del contenido</label><select id="aj-ancho" onchange="guardarAncho(this.value)"><option value="normal">Estrecho (teléfono)</option><option value="ancho">Ancho</option></select></div>
+    </div>
+    <div class="row">
+      <div><label class="flabel">Esquinas</label><select id="aj-esquinas" onchange="guardarEsquinas(this.value)"><option value="normal">Normales</option><option value="redondo">Muy redondeadas</option><option value="recto">Rectas</option></select></div>
+      <div><label class="flabel">Al abrir la app, ver primero</label><select id="aj-pantalla" onchange="guardarPantallaInicial(this.value)"><option value="hoy">Hoy</option><option value="agenda">Agenda</option><option value="trabajos">Trabajos</option><option value="presupuestos">Presupuestos</option></select></div>
+    </div>
+    <small class="mut">Los cambios se aplican al toque y quedan guardados (incluidos en tu respaldo).</small>
+  </div>
+
+  <div class="card">
     <h4 style="margin:0 0 6px">💾 Respaldo de datos</h4>
     <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto acá e importá.</p>
     <button class="btn ghost" onclick="exportarDatos()" style="margin-bottom:10px">Exportar respaldo</button>
@@ -411,7 +438,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.7</b> · El catálogo se actualiza solo desde tu planilla de Google Sheets (la que mantiene Gemini).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.8</b> · Personalización de interfaz en esta misma pantalla + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -1672,6 +1699,11 @@ function renderAjustes(){
   var de=$('aj-descanso');if(de)de.value=String(DB.descansoMin||5);
   var ic=$('aj-ins-cada');if(ic)ic.value=String(DB.insCada||15);
   var iv=$('aj-ins-veces');if(iv)iv.value=String(DB.insVeces||4);
+  var tm=$('aj-tema');if(tm)tm.value=DB.tema||'oscuro';
+  var tzn=$('aj-tamano');if(tzn)tzn.value=DB.tamano||'normal';
+  var anc=$('aj-ancho');if(anc)anc.value=DB.ancho||'normal';
+  var esq=$('aj-esquinas');if(esq)esq.value=DB.esquinas||'normal';
+  var pin=$('aj-pantalla');if(pin)pin.value=DB.pantallaInicial||'hoy';
   var lista=$('aj-calendarios');
   if(!puenteOK('listCalendars')){
     est.innerHTML='📱 Vista previa: el diagnóstico de calendarios funciona en la <b>app instalada</b>.';
@@ -2321,8 +2353,31 @@ function sincronizarPreciosPlanilla(automatica){
   }
   probar();
 }
+/* ---------- Personalización de interfaz (v1.8) ---------- */
+function aplicarPersonalizacion(){
+  var docEl=document.documentElement;
+  docEl.setAttribute('data-tema',DB.tema==='claro'?'claro':'oscuro');
+  var r=docEl.style;
+  if(DB.acento)r.setProperty('--acc',DB.acento);
+  var zooms={compacta:'0.88',normal:'1',grande:'1.15'};
+  document.body.style.zoom=zooms[DB.tamano||'normal']||'1';
+  r.setProperty('--ancho',DB.ancho==='ancho'?'1120px':'760px');
+  var radios={normal:'16px',redondo:'26px',recto:'4px'};
+  r.setProperty('--r',radios[DB.esquinas||'normal']||'16px');
+  var sws=document.querySelectorAll('.swatch');
+  for(var i=0;i<sws.length;i++)sws[i].classList.toggle('on',sws[i].getAttribute('data-color')===(DB.acento||'#fbbf24'));
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',DB.tema==='claro'?'#eef2f7':'#0f141b');
+}
+function guardarTema(v){DB.tema=v;save();aplicarPersonalizacion();toast('Tema '+(v==='claro'?'claro ☀️':'oscuro 🌙'))}
+function guardarAcento(c){DB.acento=c;save();aplicarPersonalizacion();toast('Color de acento actualizado 🎨')}
+function guardarTamano(v){DB.tamano=v;save();aplicarPersonalizacion();toast('Tamaño del texto: '+v)}
+function guardarAncho(v){DB.ancho=v;save();aplicarPersonalizacion();toast('Ancho del contenido actualizado')}
+function guardarEsquinas(v){DB.esquinas=v;save();aplicarPersonalizacion();toast('Esquinas actualizadas')}
+function guardarPantallaInicial(v){DB.pantallaInicial=v;save();toast('Al abrir la app vas a ver primero: '+v)}
 /* ---------- Arranque ---------- */
 function renderAll(){
+  aplicarPersonalizacion();
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
   renderTrabajos();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();
 }
@@ -2344,9 +2399,15 @@ function renderAll(){
   if(!DB.insCada)DB.insCada=15;
   if(!DB.insVeces)DB.insVeces=4;
   if(DB.contextoActual===undefined)DB.contextoActual='';
+  if(!DB.tema)DB.tema='oscuro';
+  if(!DB.tamano)DB.tamano='normal';
+  if(!DB.ancho)DB.ancho='normal';
+  if(!DB.esquinas)DB.esquinas='normal';
+  if(!DB.pantallaInicial)DB.pantallaInicial='hoy';
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
+  if(DB.pantallaInicial&&$('view-'+DB.pantallaInicial))go(DB.pantallaInicial);
   setInterval(updateCronos,1000);
   DB.tareas.forEach(function(t){if(t.remindAt&&Number(t.remindAt)>Date.now()&&!t.hecha)scheduleTareaReminder(t)});
   setTimeout(function(){

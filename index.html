@@ -277,8 +277,10 @@ small.mut{color:var(--mut)}
   </details>
   <div class="stat" style="margin-bottom:12px"><b id="mat-total">$0</b><span>Total estimado por comprar</span></div>
   <div id="materiales-lista"></div>
-  <h3>📋 Catálogo de precios <small class="mut">(referencia 08/12/2026)</small></h3>
-  <p class="sub">Tus 25 materiales de la planilla. El <b>precio unitario</b> es por metro o por unidad según la presentación; el <b>precio de referencia</b> es el de la presentación completa (ej.: rollo de 100 m).</p>
+  <h3>📋 Catálogo de precios <small class="mut" id="cat-ref-fecha">(planilla 14/12/2026, de fábrica)</small></h3>
+  <p class="sub">Tus materiales de la planilla que actualiza Gemini. El <b>precio unitario</b> es por metro o por unidad según la presentación; el <b>precio de referencia</b> es el de la presentación completa (ej.: rollo de 100 m). La app se actualiza sola desde la planilla cada 3 días al abrirla, o cuando tocás el botón:</p>
+  <div class="row" style="margin-bottom:6px"><button class="btn ghost" onclick="sincronizarPreciosPlanilla(false)">⟳ Actualizar precios desde mi planilla</button></div>
+  <div id="sync-precios-estado" class="meta" style="margin-bottom:10px"></div>
   <input class="search" id="cat-buscar" placeholder="Buscar material, categoría o uso…" oninput="renderCatalogo()">
   <div class="row" id="cat-filtros" style="margin-bottom:10px"></div>
   <div id="catalogo-lista"></div>
@@ -409,7 +411,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.6</b> · Catálogo de materiales con precios de tu planilla (14/12/2026).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.7</b> · El catálogo se actualiza solo desde tu planilla de Google Sheets (la que mantiene Gemini).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -536,6 +538,7 @@ var CATALOGO=[
  {"cat": "Módulos, Tomas y Accesorios", "nombre": "Módulo tomacorriente doble 10A Jeluz Platinum blanco", "pres": "Unidad", "ref": 2873.0, "unitario": 2873.0, "fuente": "Paternal SRL", "uso": "Armado de bocas de toma en obra fina"},
  {"cat": "Módulos, Tomas y Accesorios", "nombre": "Fotocélula / fotocontrol exterior 10A 3 cables (Metaplast)", "pres": "Unidad", "ref": 9690.0, "unitario": 9690.0, "fuente": "Tecnopoint", "uso": "Iluminación exterior automática (frentes, patios, carteles)"}
 ];
+var CATALOGO_BASE=CATALOGO.slice();
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -2219,6 +2222,105 @@ function cancelarEdicionTarea(){
   $('tarea-cancelar-btn').style.display='none';
   renderDia();
 }
+/* ---------- Sync de precios desde la planilla (Gemini la actualiza) ---------- */
+var SHEET_ID_SYNC='1mqVAJvOI4xMSHRAqKqnnQYFwrSyh6lUEtNM0jo5JkY8';
+function parseCSV(txt){
+  var rows=[],row=[],field='',enQ=false;
+  txt=String(txt||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(var i=0;i<txt.length;i++){
+    var c=txt.charAt(i);
+    if(enQ){
+      if(c==='"'){if(txt.charAt(i+1)==='"'){field+='"';i++}else enQ=false}
+      else field+=c;
+    }else if(c==='"'){enQ=true}
+    else if(c===','){row.push(field);field=''}
+    else if(c==='\n'){row.push(field);rows.push(row);row=[];field=''}
+    else field+=c;
+  }
+  if(field.length||row.length){row.push(field);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(c){return String(c).trim()!==''})});
+}
+function parseNumARS(v){
+  if(typeof v==='number')return v;
+  var s=String(v==null?'':v).replace(/[$\s]/g,'');
+  if(!s)return 0;
+  var hasC=s.indexOf(',')>-1,hasD=s.indexOf('.')>-1;
+  if(hasC&&hasD){
+    if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');
+    else s=s.replace(/,/g,'');
+  }else if(hasC){
+    var parts=s.split(',');
+    if(parts.length===2&&parts[1].length===3)s=parts.join('');
+    else s=s.replace(',','.');
+  }
+  return parseFloat(s)||0;
+}
+function fusionarCatalogoSheet(fetched){
+  var out=(fetched||[]).slice(),keys={};
+  out.forEach(function(m){keys[sinTildes(m.nombre)]=1});
+  (CATALOGO_BASE||[]).forEach(function(m){if(!keys[sinTildes(m.nombre)])out.push(m)});
+  return out;
+}
+function actualizarFechaCatalogoUI(){
+  var el=$('cat-ref-fecha');if(!el)return;
+  el.textContent=(DB&&DB.catalogoSyncFecha)?('(planilla · '+String(DB.catalogoSyncFecha).slice(0,10)+')'):'(planilla 14/12/2026, de fábrica)';
+}
+function aplicarCatalogoGuardado(){
+  if(DB&&Array.isArray(DB.catalogoSheet)&&DB.catalogoSheet.length)CATALOGO=fusionarCatalogoSheet(DB.catalogoSheet);
+  actualizarFechaCatalogoUI();
+}
+function sincronizarPreciosPlanilla(automatica){
+  var est=$('sync-precios-estado');
+  function mostrar(t){if(est)est.innerHTML=t}
+  function aplicarCSV(csv){
+    var rows=parseCSV(csv);
+    if(rows.length<2)throw new Error('planilla sin filas');
+    var head=rows[0].map(function(h){return sinTildes(h)});
+    function colIdx(re){for(var i=0;i<head.length;i++)if(re.test(head[i]))return i;return -1}
+    var iCat=colIdx(/^categoria/),iNom=colIdx(/^material/),iPres=colIdx(/^unidad/),iRef=colIdx(/precio ref/),iUnit=colIdx(/unitario/),iFuente=colIdx(/^fuente/),iUso=colIdx(/uso/);
+    if(iNom<0)throw new Error('no encuentro la columna de materiales');
+    var items=[];
+    rows.slice(1).forEach(function(r){
+      var nombre=String(r[iNom]||'').trim();if(!nombre)return;
+      items.push({
+        cat:String(iCat>-1?(r[iCat]||''):'' ).trim(),
+        nombre:nombre,
+        pres:String(iPres>-1?(r[iPres]||''):'' ).trim(),
+        ref:parseNumARS(iRef>-1?r[iRef]:0),
+        unitario:Math.round(parseNumARS(iUnit>-1?r[iUnit]:0)*100)/100,
+        fuente:String(iFuente>-1?(r[iFuente]||''):'' ).split(' (')[0].trim(),
+        uso:String(iUso>-1?(r[iUso]||''):'' ).trim()
+      });
+    });
+    if(items.length<5)throw new Error('se leyeron muy pocos materiales ('+items.length+')');
+    CATALOGO=fusionarCatalogoSheet(items);
+    DB.catalogoSheet=items;
+    DB.catalogoSyncFecha=new Date().toISOString();
+    save();
+    if(typeof cargarDatalistCatalogo==='function')cargarDatalistCatalogo();
+    renderCatalogo();renderMateriales();
+    actualizarFechaCatalogoUI();
+    mostrar('✅ <b>Precios actualizados</b> desde tu planilla: '+items.length+' materiales. Quedan guardados en la app aunque no haya internet.');
+    if(!automatica)toast('✅ Precios actualizados desde tu planilla');
+  }
+  mostrar('⟳ Trayendo precios de tu planilla de Google Sheets…');
+  var urls=[
+    'https://docs.google.com/spreadsheets/d/'+SHEET_ID_SYNC+'/export?format=csv',
+    'https://docs.google.com/spreadsheets/d/'+SHEET_ID_SYNC+'/gviz/tq?tqx=out:csv'
+  ];
+  var intento=0;
+  function probar(){
+    fetch(urls[intento]).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(aplicarCSV).catch(function(e){
+      intento++;
+      if(intento<urls.length)probar();
+      else{
+        mostrar('🔴 No pude traer los precios ('+esc(e&&e.message?e.message:e)+'). Revisá tu conexión y que la planilla siga pública con lector.');
+        if(!automatica)toast('🔴 No se pudieron actualizar los precios');
+      }
+    });
+  }
+  probar();
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
@@ -2243,6 +2345,7 @@ function renderAll(){
   if(!DB.insVeces)DB.insVeces=4;
   if(DB.contextoActual===undefined)DB.contextoActual='';
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
+  aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
   setInterval(updateCronos,1000);
   DB.tareas.forEach(function(t){if(t.remindAt&&Number(t.remindAt)>Date.now()&&!t.hecha)scheduleTareaReminder(t)});
@@ -2275,6 +2378,12 @@ function renderAll(){
       }
     }catch(e){}
   },700);
+  setTimeout(function(){
+    try{
+      var ultima=DB.catalogoSyncFecha?(Date.parse(DB.catalogoSyncFecha)||0):0;
+      if(!ultima||(Date.now()-ultima)>3*24*3600*1000)sincronizarPreciosPlanilla(true);
+    }catch(e){}
+  },1800);
 })();
 </script>
 </body>

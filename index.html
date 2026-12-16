@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f141b">
 <title>Darío Electricista</title>
+<script>if(new URLSearchParams(location.search).has('cliente'))document.documentElement.classList.add('es-cliente');</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
 <style>
 :root{--bg:#0f141b;--card:#1a2230;--card2:#141b27;--line:#2b3a4f;--input:#0f1722;--txt:#eef2f7;--mut:#94a3b8;--acc:#fbbf24;--acc-d:#111827;--grn:#22c55e;--blu:#38bdf8;--vio:#a78bfa;--red:#f87171;--r:16px;--ancho:760px}
 [data-tema="claro"]{--bg:#eef2f7;--card:#ffffff;--card2:#e2e8f0;--line:#cbd5e1;--input:#ffffff;--txt:#0f172a;--mut:#5b6b82}
 .swatch{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;padding:0;flex:0 0 auto}
 .swatch.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--acc)}
+#vista-cliente{display:none}
+html.es-cliente #vista-cliente{display:block;max-width:640px;margin:0 auto;padding:16px 14px 44px}
+html.es-cliente header,html.es-cliente main,html.es-cliente #toast,html.es-cliente #demo-banner{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:40px}
 header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -85,6 +89,36 @@ small.mut{color:var(--mut)}
 </style>
 </head>
 <body>
+
+<!-- VISTA PARA CLIENTES (?cliente=1): esto es lo único que ve el cliente -->
+<section id="vista-cliente">
+  <div style="text-align:center;margin:10px 0 14px">
+    <div style="font-size:46px">⚡</div>
+    <h1 style="margin:2px 0">Darío Electricista</h1>
+    <p class="sub" style="font-size:15px">Pedí tu presupuesto o una reparación en un minuto.<br>Completá y se envía directo a mi WhatsApp.</p>
+  </div>
+  <div class="card">
+    <label class="flabel">Tu nombre *</label>
+    <input id="cli-nombre" placeholder="Ej.: María Gómez">
+    <label class="flabel">Tu teléfono / WhatsApp *</label>
+    <input id="cli-tel" placeholder="Ej.: 221 555-1234">
+    <label class="flabel">Dirección del trabajo *</label>
+    <input id="cli-direccion" placeholder="Calle y número, barrio o localidad">
+    <label class="flabel">¿Qué necesitás?</label>
+    <select id="cli-tipo" style="margin-bottom:9px"><option>Instalación nueva</option><option>Reparación / arreglo</option><option>Tablero eléctrico</option><option>Iluminación</option><option>Presupuesto / revisión</option><option>Otro</option></select>
+    <label class="flabel">Contame el detalle</label>
+    <textarea id="cli-detalle" style="min-height:110px" placeholder="Ej.: Se corta la luz de toda la casa desde ayer y la térmica del tablero se baja sola."></textarea>
+    <div class="row">
+      <div><label class="flabel">Urgencia</label><select id="cli-urgencia" style="margin-bottom:9px"><option>Lo antes posible</option><option>Esta semana</option><option>Sin apuro</option><option>A coordinar</option></select></div>
+      <div><label class="flabel">Horario preferido</label><input id="cli-horario" placeholder="Ej.: a la mañana"></div>
+    </div>
+    <button class="btn wa big" onclick="enviarPedidoCliente()">💬 Enviar pedido por WhatsApp</button>
+    <div id="cli-ok" class="meta" style="margin-top:10px"></div>
+    <small class="mut">Al tocar enviar se abre WhatsApp con tu pedido ya escrito para mi número. Si tenés fotos del tablero o del problema, mandamelas por ese mismo chat.</small>
+  </div>
+  <p class="sub" style="text-align:center;margin-top:14px">Darío Electricista · La Plata y zona</p>
+</section>
+
 <header>
   <div class="hwrap">
     <h1 id="app-titulo">⚡ Darío Electricista</h1>
@@ -384,6 +418,9 @@ small.mut{color:var(--mut)}
     <input id="aj-negocio" onchange="guardarNegocio(this.value)">
     <label class="flabel">Precio de tu hora ($)</label>
     <input id="aj-tarifa" type="number" min="0" onchange="guardarTarifaAjustes(this.value)">
+    <label class="flabel">Tu WhatsApp de trabajo (destino de los pedidos de clientes)</label>
+    <input id="aj-telefono" placeholder="Ej.: 221 554-8946" onchange="guardarTelefonoNegocio(this.value)">
+    <small class="mut">La página para clientes apunta a este número. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link para clientes</button> <span style="word-break:break-all">https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</span></small>
     <small class="mut">Se usa para convertir las horas del cronómetro en mano de obra en los presupuestos.</small>
   </div>
 
@@ -438,7 +475,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.8</b> · Personalización de interfaz en esta misma pantalla + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.9</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -454,6 +491,7 @@ small.mut{color:var(--mut)}
     <ol>
       <li>En WhatsApp, mantené apretado el mensaje del cliente y tocá <b>Compartir</b> → elegí <b>Darío Electricista</b>.</li>
       <li>La app abre el trabajo ya cargado: revisá cliente, teléfono y fecha, y tocá <b>Crear trabajo</b>. También podés pegar el texto a mano en la pestaña Trabajos.</li>
+      <li><b>Link para clientes:</b> compartí <b>https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</b> — el cliente completa nombre, teléfono, dirección y detalle, y el pedido te llega a tu WhatsApp con notificación. Al compartir ese mensaje a esta app, el trabajo se crea solo con todos los datos. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link</button></li>
       <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
       <li><b>Chat completo:</b> en WhatsApp, ⋮ → Más → <b>Exportar chat</b> activando “Adjuntar archivos multimedia”. En <b>Trabajos → Importar chat exportado</b> podés cargar el archivo procesado (novedades.json, con audios transcriptos y contexto armados por Groq) o el <b>_chat.txt</b> suelto del zip. El trabajo guarda todo el historial 💬 y, si el cliente ya tiene un trabajo abierto, se fusiona ahí sin duplicar.</li>
       <li>Todo se puede <b>editar</b>: cada trabajo tiene botón <b>✏️ Editar</b> y abre el mismo formulario con todos los campos (cliente, teléfono, fecha y hora, dirección con botón Maps, proyecto, estado, estimación, urgencia, estimado, notas y horas). Lo mismo para presupuestos, materiales y tareas (✏️ en cada tarjeta).</li>
@@ -923,7 +961,21 @@ function parseWhatsApp(){
   if(!cliente){cliente='Cliente de WhatsApp';titulo=lineas[0]||'Trabajo de WhatsApp'}
   titulo=titulo.replace(/^(hola[,\s]*)?(dar[ií]o[,\s]*)?/i,'');
   if(titulo.length>90)titulo=titulo.slice(0,90);
+  /* Formato estructurado de la página para clientes (etiquetas Nombre:/Dirección:/Detalle:) */
+  function campo(re){var m=txt.match(re);return m?m[1].trim():''}
+  var cNom=campo(/Nombre:\s*([^\n]+)/i);
+  var cTel=campo(/Teléfono:\s*([^\n]+)/i)||campo(/Telefono:\s*([^\n]+)/i);
+  var cDir=campo(/Dirección:\s*([^\n]+)/i)||campo(/Direccion:\s*([^\n]+)/i);
+  var cDet=campo(/Detalle:\s*([^\n]+)/i);
+  var cUrg=campo(/Urgencia:\s*([^\n]+)/i).toLowerCase();
+  if(cNom)cliente=cNom;
+  if(cTel)tel=cTel;
+  if(cDet&&cDet.length>8)titulo=cDet.slice(0,70);
   $('n-cliente').value=cliente;$('n-tel').value=tel;$('n-titulo').value=titulo;$('n-nota').value=txt;
+  if(cDir)$('n-direccion').value=cDir;
+  if(cUrg.indexOf('antes')>-1)$('n-urgencia').value='alta';
+  else if(cUrg.indexOf('semana')>-1)$('n-urgencia').value='media';
+  else if(cUrg.indexOf('apuro')>-1)$('n-urgencia').value='baja';
   toast('Mensaje leído ✓ Revisá/corregí los datos y guardá');
 }
 var trabajoEditId=null,plantillaPendiente=null;
@@ -1679,6 +1731,7 @@ function addTareaAGCal(id){
 /* ---------- Ajustes (v1.2) ---------- */
 function nombreNegocio(){return (DB&&DB.negocio)||'Darío Electricista'}
 function guardarNegocio(v){DB.negocio=(v||'').trim()||'Darío Electricista';save();var h=$('app-titulo');if(h)h.textContent='⚡ '+DB.negocio;toast('Nombre guardado ✓')}
+function guardarTelefonoNegocio(v){DB.miTelefono=(v||'').trim();save();toast('Tu WhatsApp quedó en '+DB.miTelefono+' (la página de clientes se actualiza al publicar)')}
 function guardarTarifaAjustes(v){guardarTarifa(v);var p=$('p-tarifa');if(p)p.value=DB.tarifaHora||''}
 function guardarFoco(){DB.focoMin=parseInt($('aj-foco').value,10)||25;DB.descansoMin=parseInt($('aj-descanso').value,10)||5;save();actualizarLabelsFoco();toast('Foco: '+DB.focoMin+' min · Descanso: '+DB.descansoMin+' min')}
 function actualizarLabelsFoco(){
@@ -1700,6 +1753,7 @@ function renderAjustes(){
   var ic=$('aj-ins-cada');if(ic)ic.value=String(DB.insCada||15);
   var iv=$('aj-ins-veces');if(iv)iv.value=String(DB.insVeces||4);
   var tm=$('aj-tema');if(tm)tm.value=DB.tema||'oscuro';
+  var teln=$('aj-telefono');if(teln&&document.activeElement!==teln)teln.value=DB.miTelefono||'2215548946';
   var tzn=$('aj-tamano');if(tzn)tzn.value=DB.tamano||'normal';
   var anc=$('aj-ancho');if(anc)anc.value=DB.ancho||'normal';
   var esq=$('aj-esquinas');if(esq)esq.value=DB.esquinas||'normal';
@@ -2375,6 +2429,36 @@ function guardarTamano(v){DB.tamano=v;save();aplicarPersonalizacion();toast('Tam
 function guardarAncho(v){DB.ancho=v;save();aplicarPersonalizacion();toast('Ancho del contenido actualizado')}
 function guardarEsquinas(v){DB.esquinas=v;save();aplicarPersonalizacion();toast('Esquinas actualizadas')}
 function guardarPantallaInicial(v){DB.pantallaInicial=v;save();toast('Al abrir la app vas a ver primero: '+v)}
+/* ---------- Página para clientes: pedido -> WhatsApp de Darío ---------- */
+var WA_NEGOCIO='5492215548946';
+var LINK_CLIENTES='https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1';
+function enviarPedidoCliente(){
+  var nombre=$('cli-nombre').value.trim(),tel=$('cli-tel').value.trim(),dir=$('cli-direccion').value.trim(),det=$('cli-detalle').value.trim();
+  if(!nombre){toast('Contame tu nombre así sé quién sos 🙂');$('cli-nombre').focus();return}
+  if(!tel){toast('Dejame un teléfono para responderte');$('cli-tel').focus();return}
+  if(!dir){toast('¿Dónde es el trabajo? Poné calle y número');$('cli-direccion').focus();return}
+  var msg='⚡ NUEVO PEDIDO — desde la página de Darío Electricista\n'
+    +'Nombre: '+nombre+'\n'
+    +'Teléfono: '+tel+'\n'
+    +'Dirección: '+dir+'\n'
+    +'Trabajo: '+$('cli-tipo').value+'\n'
+    +'Urgencia: '+$('cli-urgencia').value+'\n'
+    +'Horario preferido: '+($('cli-horario').value.trim()||'—')+'\n'
+    +'Detalle: '+(det||'—');
+  var url='https://wa.me/'+WA_NEGOCIO+'?text='+encodeURIComponent(msg);
+  $('cli-ok').innerHTML='✅ ¡Casi listo! Se abrió WhatsApp con tu pedido escrito para Darío: solo tocá <b>Enviar</b> ahí. Si no se abrió, <a href="'+url+'" target="_blank" style="color:var(--blu)">tocá acá</a>.';
+  window.open(url,'_blank');
+}
+function copiarLinkClientes(){
+  var t=LINK_CLIENTES;
+  function ok(){toast('Link para clientes copiado ✓ Pegalo en tu WhatsApp')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){fallback()})}else fallback();
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');ok()}catch(e){toast('Copialo a mano: '+t)}
+    document.body.removeChild(ta);
+  }
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
@@ -2399,6 +2483,7 @@ function renderAll(){
   if(!DB.insCada)DB.insCada=15;
   if(!DB.insVeces)DB.insVeces=4;
   if(DB.contextoActual===undefined)DB.contextoActual='';
+  if(!DB.miTelefono)DB.miTelefono='2215548946';
   if(!DB.tema)DB.tema='oscuro';
   if(!DB.tamano)DB.tamano='normal';
   if(!DB.ancho)DB.ancho='normal';

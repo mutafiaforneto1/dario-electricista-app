@@ -409,7 +409,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.5</b> · Tus datos quedan en este teléfono.<br>La vista previa del navegador y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.6</b> · Catálogo de materiales con precios de tu planilla (14/12/2026).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -508,33 +508,33 @@ small.mut{color:var(--mut)}
 var KEY='dario_electricista_v1';
 var DB=null, selDia=null, calCursor=null, filtroTrab='Todos', filtroProy='Todos', filtroCtx='Todos', filtroCat='Todos', filtroEstado='Todos', vistaTrabajos='lista', notaEditId=null, modalTel='';
 window.gcalCache=[];
-/* Catálogo de materiales (planilla "Seguimiento de Materiales Eléctricos - Precios ARS", 08/12/2026) */
+/* Catálogo de materiales (planilla "Materiales y Precios" (Google Sheets), actualizada 14/12/2026) */
 var CATALOGO=[
-{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 1.5 mm² (Trefilcon / IRAM, colores varios)", "pres": "Rollo 100 m", "ref": 55895.0, "unitario": 558.95, "fuente": "ComparaYa", "uso": "Circuitos de iluminación y retornos"},
-{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Luz Desing / IRAM 2183, marrón/celeste/verde-amarillo)", "pres": "Rollo 100 m", "ref": 101381.0, "unitario": 1013.81, "fuente": "Luz Desing", "uso": "Circuitos de tomas generales (Rina y Ángel, Nina, Cafetería)"},
-{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Prysmian Pack x3 rollos 50m = 150m total)", "pres": "Pack 150 m (3x50 m)", "ref": 161100.0, "unitario": 1074.0, "fuente": "Mercado Libre", "uso": "Recableado completo (fase, neutro, tierra)"},
-{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 4 mm² (Trefilcon)", "pres": "Rollo 100 m", "ref": 151856.0, "unitario": 1518.56, "fuente": "ComparaYa", "uso": "Líneas dedicadas (Aire acondicionado, termotanque, cocina)"},
-{"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 6 mm² (marrón/celeste/verde-amarillo)", "pres": "Por metro", "ref": 2500.0, "unitario": 2500.0, "fuente": "Presupuesto propio (Documento dario diaz gonzalez.pdf)", "uso": "Alimentación tablero principal / acometida"},
-{"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x4 mm² (Fexpa)", "pres": "Rollo 30 m", "ref": 65500.0, "unitario": 2183.33, "fuente": "Mercado Libre", "uso": "Derivaciones exteriores e independizaciones (Nina)"},
-{"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x6 mm² (por metro)", "pres": "Por metro", "ref": 2150.0, "unitario": 2150.0, "fuente": "Mercado Libre", "uso": "Alimentación exterior / cafetería / locales"},
-{"cat": "Cables y Conductores", "nombre": "Cable tipo taller (TPR) 3x1.5 mm² (Condunova normalizado)", "pres": "Rollo 100 m", "ref": 215622.0, "unitario": 2156.22, "fuente": "Mercado Libre", "uso": "Iluminación exterior y conexiones móviles"},
-{"cat": "Cables y Conductores", "nombre": "Cable paralelo bipolar 2x2.5 mm² (Argencable)", "pres": "Rollo 100 m", "ref": 68801.0, "unitario": 688.01, "fuente": "Mercado Libre", "uso": "Tendidos auxiliares y luminarias (Jorgelina)"},
-{"cat": "Cables y Conductores", "nombre": "Cable concéntrico 2x6 mm²", "pres": "Por metro", "ref": 2300.0, "unitario": 2300.0, "fuente": "Nota propia (Cable concéntrico - Google Keep)", "uso": "Acometidas monofásicas desde pilar/medidor"},
-{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 16A (SICA)", "pres": "Unidad", "ref": 8976.0, "unitario": 8976.0, "fuente": "Mercado Libre", "uso": "Protección circuito iluminación / tomas"},
-{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 20A Curva C (SICA)", "pres": "Unidad", "ref": 8396.0, "unitario": 8396.0, "fuente": "Mercado Libre", "uso": "Protección circuito tomas generales"},
-{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 25A 3kA (SICA)", "pres": "Unidad", "ref": 8218.0, "unitario": 8218.0, "fuente": "Mercado Libre", "uso": "Corte general / aire acondicionado / heladeras"},
-{"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 40A (SICA)", "pres": "Unidad", "ref": 12281.0, "unitario": 12281.0, "fuente": "Mercado Libre", "uso": "Protección principal de tablero"},
-{"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (SICA)", "pres": "Unidad", "ref": 42338.0, "unitario": 42338.0, "fuente": "ComparaYa", "uso": "Protección diferencial en tableros residenciales/comerciales"},
-{"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (Schneider Easy9)", "pres": "Unidad", "ref": 72499.0, "unitario": 72499.0, "fuente": "Mercado Libre", "uso": "Tableros comerciales / clientes que piden primera marca"},
-{"cat": "Protecciones y Tableros", "nombre": "Tablero de embutir 4 bocas DIN", "pres": "Unidad", "ref": 9500.0, "unitario": 9500.0, "fuente": "Presupuesto propio (Documento dario diaz gonzalez.pdf)", "uso": "Tableros secundarios / acometidas"},
-{"cat": "Protecciones y Tableros", "nombre": "Jabalina puesta a tierra 1/2\" x 1.5 m con tomacable (Metalli)", "pres": "Unidad", "ref": 17000.0, "unitario": 17000.0, "fuente": "Mercado Libre", "uso": "Puesta a tierra reglamentaria en acometidas y tableros"},
-{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caño corrugado ignífugo blanco 3/4\" (Genrod)", "pres": "Rollo 25 m", "ref": 15890.0, "unitario": 635.6, "fuente": "Mercado Libre", "uso": "Canalización embutida en obra gruesa (Rina y Ángel)"},
-{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja rectangular 5x10 cm chapa semipesada", "pres": "Unidad", "ref": 700.0, "unitario": 700.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Alojamiento de tomas y teclas embutidos"},
-{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja octogonal chica/mediana chapa semipesada", "pres": "Unidad", "ref": 750.0, "unitario": 750.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Centros de luz y apliques"},
-{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Conectores de caño 3/4\" PVC", "pres": "Unidad", "ref": 180.0, "unitario": 180.0, "fuente": "Presupuesto propio (PROYECTO DE OBRA)", "uso": "Vinculación de caños corrugados a cajas"},
-{"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja de paso / derivación estanca IP65 10x10x6 cm (Romax)", "pres": "Unidad", "ref": 3133.0, "unitario": 3133.0, "fuente": "Electro Schurman", "uso": "Empalmes exteriores, patio, cámaras y bajo mesada (Vosilka)"},
-{"cat": "Módulos, Tomas y Accesorios", "nombre": "Módulo tomacorriente doble 10A Jeluz Platinum blanco", "pres": "Unidad", "ref": 3238.0, "unitario": 3238.0, "fuente": "Juma Electric", "uso": "Armado de bocas de toma en obra fina"},
-{"cat": "Módulos, Tomas y Accesorios", "nombre": "Fotocélula / fotocontrol exterior 10A 3 cables (Metaplast)", "pres": "Unidad", "ref": 10200.0, "unitario": 10200.0, "fuente": "Tecnopoint", "uso": "Iluminación exterior automática (frentes, patios, carteles)"}
+ {"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 1.5 mm² (Trefilcon / IRAM, colores varios)", "pres": "Rollo 100 m", "ref": 65792.0, "unitario": 657.92, "fuente": "Mercado Libre", "uso": "Circuitos de iluminación y retornos"},
+ {"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Luz Desing / IRAM 2183, marrón/celeste/verde-amarillo)", "pres": "Rollo 100 m", "ref": 101381.0, "unitario": 1013.81, "fuente": "Luz Desing", "uso": "Circuitos de tomas generales (Rina y Ángel, Nina, Cafetería)"},
+ {"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 2.5 mm² (Prysmian Pack x3 rollos 50m = 150m total)", "pres": "Pack 150 m (3x50 m)", "ref": 154900.0, "unitario": 1032.67, "fuente": "Mercado Libre", "uso": "Recableado completo (fase, neutro, tierra)"},
+ {"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 4 mm² (Trefilcon)", "pres": "Rollo 100 m", "ref": 149290.0, "unitario": 1492.9, "fuente": "Mercado Libre", "uso": "Líneas dedicadas (Aire acondicionado, termotanque, cocina)"},
+ {"cat": "Cables y Conductores", "nombre": "Cable unipolar normalizado 6 mm² (marrón/celeste/verde-amarillo)", "pres": "Por metro", "ref": 2090.0, "unitario": 2090.0, "fuente": "Mercado Libre", "uso": "Alimentación tablero principal / acometida"},
+ {"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x4 mm² (Fexpa)", "pres": "Rollo 30 m", "ref": 65500.0, "unitario": 2183.33, "fuente": "Mercado Libre", "uso": "Derivaciones exteriores e independizaciones (Nina)"},
+ {"cat": "Cables y Conductores", "nombre": "Cable subterráneo 2x6 mm² (por metro)", "pres": "Por metro", "ref": 2150.0, "unitario": 2150.0, "fuente": "Mercado Libre", "uso": "Alimentación exterior / cafetería / locales"},
+ {"cat": "Cables y Conductores", "nombre": "Cable tipo taller (TPR) 3x1.5 mm² (Condunova normalizado)", "pres": "Rollo 100 m", "ref": 181650.0, "unitario": 1816.5, "fuente": "Mercado Libre", "uso": "Iluminación exterior y conexiones móviles"},
+ {"cat": "Cables y Conductores", "nombre": "Cable paralelo bipolar 2x2.5 mm² (Argencable)", "pres": "Rollo 100 m", "ref": 68801.0, "unitario": 688.01, "fuente": "Mercado Libre", "uso": "Tendidos auxiliares y luminarias (Jorgelina)"},
+ {"cat": "Cables y Conductores", "nombre": "Cable concéntrico 2x6 mm²", "pres": "Por metro", "ref": 2300.0, "unitario": 2300.0, "fuente": "Nota propia", "uso": "Acometidas monofásicas desde pilar/medidor"},
+ {"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 16A (SICA)", "pres": "Unidad", "ref": 9882.0, "unitario": 9882.0, "fuente": "Mercado Libre", "uso": "Protección circuito iluminación / tomas"},
+ {"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 20A Curva C (SICA)", "pres": "Unidad", "ref": 9882.0, "unitario": 9882.0, "fuente": "Mercado Libre", "uso": "Protección circuito tomas generales"},
+ {"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 25A 3kA (SICA)", "pres": "Unidad", "ref": 9882.0, "unitario": 9882.0, "fuente": "Mercado Libre", "uso": "Corte general / aire acondicionado / heladeras"},
+ {"cat": "Protecciones y Tableros", "nombre": "Llave térmica bipolar 40A (SICA)", "pres": "Unidad", "ref": 12281.0, "unitario": 12281.0, "fuente": "Mercado Libre", "uso": "Protección principal de tablero"},
+ {"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (SICA)", "pres": "Unidad", "ref": 36287.0, "unitario": 36287.0, "fuente": "Paternal SRL", "uso": "Protección diferencial en tableros residenciales/comerciales"},
+ {"cat": "Protecciones y Tableros", "nombre": "Disyuntor diferencial bipolar 2x40A 30mA (Schneider Easy9)", "pres": "Unidad", "ref": 64990.0, "unitario": 64990.0, "fuente": "Mercado Libre", "uso": "Tableros comerciales / clientes que piden primera marca"},
+ {"cat": "Protecciones y Tableros", "nombre": "Tablero de embutir 4 bocas DIN", "pres": "Unidad", "ref": 10400.0, "unitario": 10400.0, "fuente": "ComparaYa", "uso": "Tableros secundarios / acometidas"},
+ {"cat": "Protecciones y Tableros", "nombre": "Jabalina puesta a tierra 1/2\" x 1.5 m con tomacable (Metalli)", "pres": "Unidad", "ref": 19498.0, "unitario": 19498.0, "fuente": "Mercado Libre", "uso": "Puesta a tierra reglamentaria en acometidas y tableros"},
+ {"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caño corrugado ignífugo blanco 3/4\" (Genrod)", "pres": "Rollo 25 m", "ref": 11358.0, "unitario": 454.32, "fuente": "Mercado Libre", "uso": "Canalización embutida en obra gruesa (Rina y Ángel)"},
+ {"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja rectangular 5x10 cm chapa semipesada", "pres": "Unidad", "ref": 675.0, "unitario": 675.0, "fuente": "Distribuidora Barbiero SRL", "uso": "Alojamiento de tomas y teclas embutidos"},
+ {"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja octogonal chica/mediana chapa semipesada", "pres": "Unidad", "ref": 750.0, "unitario": 750.0, "fuente": "Presupuesto propio", "uso": "Centros de luz y apliques"},
+ {"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Conectores de caño 3/4\" PVC", "pres": "Unidad", "ref": 254.0, "unitario": 254.0, "fuente": "Mercado Libre", "uso": "Vinculación de caños corrugados a cajas"},
+ {"cat": "Cañerías, Cajas y Fijaciones", "nombre": "Caja de paso / derivación estanca IP65 10x10x6 cm (Romax)", "pres": "Unidad", "ref": 3133.0, "unitario": 3133.0, "fuente": "Electro Schurman", "uso": "Empalmes exteriores, patio, cámaras y bajo mesada (Vosilka)"},
+ {"cat": "Módulos, Tomas y Accesorios", "nombre": "Módulo tomacorriente doble 10A Jeluz Platinum blanco", "pres": "Unidad", "ref": 2873.0, "unitario": 2873.0, "fuente": "Paternal SRL", "uso": "Armado de bocas de toma en obra fina"},
+ {"cat": "Módulos, Tomas y Accesorios", "nombre": "Fotocélula / fotocontrol exterior 10A 3 cables (Metaplast)", "pres": "Unidad", "ref": 9690.0, "unitario": 9690.0, "fuente": "Tecnopoint", "uso": "Iluminación exterior automática (frentes, patios, carteles)"}
 ];
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];

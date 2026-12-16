@@ -10,6 +10,12 @@
 <style>
 :root{--bg:#0f141b;--card:#1a2230;--card2:#141b27;--line:#2b3a4f;--input:#0f1722;--txt:#eef2f7;--mut:#94a3b8;--acc:#fbbf24;--acc-d:#111827;--grn:#22c55e;--blu:#38bdf8;--vio:#a78bfa;--red:#f87171;--r:16px;--ancho:760px}
 [data-tema="claro"]{--bg:#eef2f7;--card:#ffffff;--card2:#e2e8f0;--line:#cbd5e1;--input:#ffffff;--txt:#0f172a;--mut:#5b6b82}
+[data-tema="negro"]{--bg:#000000;--card:#0d0d0f;--card2:#050506;--line:#26262b;--input:#000000;--txt:#f5f5f5;--mut:#8e8e96}
+[data-tema="sepia"]{--bg:#f3ead8;--card:#fffaf0;--card2:#eadfc8;--line:#d8c9a8;--input:#fffdf6;--txt:#3d2f1a;--mut:#7a6a4d}
+[data-fondo="puntos"] body{background-image:radial-gradient(color-mix(in srgb,var(--acc) 14%,transparent) 1.2px,transparent 1.3px);background-size:22px 22px}
+[data-fondo="lineas"] body{background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--acc) 9%,transparent) 0 1px,transparent 1px 26px)}
+[data-fondo="cuadricula"] body{background-image:linear-gradient(color-mix(in srgb,var(--acc) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--acc) 10%,transparent) 1px,transparent 1px);background-size:26px 26px}
+.oculta-tab{display:none!important}
 .swatch{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;padding:0;flex:0 0 auto}
 .swatch.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--acc)}
 #vista-cliente{display:none}
@@ -200,7 +206,7 @@ small.mut{color:var(--mut)}
   <details class="formbox"><summary>＋ Trabajo ese día</summary>
     <input id="a-titulo" placeholder="Título del trabajo">
     <div class="row"><input id="a-cliente" placeholder="Cliente"><input id="a-tel" placeholder="Teléfono (opcional)"></div>
-    <input id="a-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet">
+    <select id="a-proyecto" style="margin-bottom:9px"><option value="">Sin proyecto</option></select>
     <button class="btn" onclick="crearTrabajoDia()">Guardar trabajo</button>
   </details>
   <details class="formbox" id="tarea-form-box"><summary id="tarea-form-summary">＋ Tarea ese día</summary>
@@ -232,7 +238,7 @@ small.mut{color:var(--mut)}
     <div class="row"><input id="n-cliente" placeholder="Cliente"><input id="n-tel" placeholder="Teléfono"></div>
     <div class="row"><input id="n-fecha" type="date"><input id="n-hora" type="time"></div>
     <input id="n-direccion" placeholder="📍 Dirección de la obra (calle y número)">
-    <div class="row"><input id="n-proyecto" placeholder="Proyecto (opcional) ej.: Casa Poblet"><select id="n-estado" style="margin-bottom:9px"><option>Nuevo</option><option>Presupuestado</option><option>Aprobado</option><option>En obra</option><option>Terminado</option><option>Cobrado</option></select></div>
+    <div class="row"><select id="n-proyecto" style="margin-bottom:9px"><option value="">Sin proyecto</option></select><select id="n-estado" style="margin-bottom:9px"><option>Nuevo</option><option>Presupuestado</option><option>Aprobado</option><option>En obra</option><option>Terminado</option><option>Cobrado</option></select></div>
     <div class="row"><input id="n-estmin" type="number" min="0" placeholder="Estimación (min)"><input id="n-tiempo" type="number" min="0" placeholder="Horas registradas (min)"></div>
     <div class="row"><select id="n-urgencia" style="margin-bottom:9px"><option value="">Urgencia: sin definir</option><option value="baja">Urgencia baja</option><option value="media">Urgencia media</option><option value="alta">Urgencia alta</option></select><input id="n-estimado" type="number" min="0" placeholder="Presupuesto estimado $"></div>
     <label class="flabel">Plantilla de obra (opcional: suma su checklist al guardar)</label>
@@ -256,10 +262,25 @@ small.mut{color:var(--mut)}
   <div class="row" style="margin-bottom:8px">
     <button class="sbtn" id="vista-lista-btn" onclick="vistaTrabajos='lista';renderTrabajos()">☰ Lista</button>
     <button class="sbtn" id="vista-tablero-btn" onclick="vistaTablero()">▦ Tablero</button>
+    <button class="sbtn" id="vista-proyectos-btn" onclick="vistaTrabajos='proyectos';renderTrabajos()">📁 Proyectos</button>
   </div>
   <div class="row" id="filtros-trabajo" style="margin-bottom:8px"></div>
   <select id="filtro-proyecto" onchange="filtroProy=this.value;renderTrabajos()" style="margin-bottom:12px"></select>
   <div id="trabajos-lista"></div>
+  <div id="proyectos-wrap" style="display:none">
+    <details class="formbox" id="proyecto-form-box" open><summary id="pr-form-summary">📁 Nuevo proyecto de obra eléctrica</summary>
+      <input id="pr-nombre" placeholder="Nombre del proyecto * (ej.: Casa Poblet — instalación completa)">
+      <label class="flabel">Tipo de obra</label>
+      <select id="pr-tipo" style="margin-bottom:9px"><option>Instalación nueva</option><option>Remodelación</option><option>Tablero eléctrico</option><option>Iluminación</option><option>Mantenimiento</option><option>Obra en construcción</option><option>Comercio / industria</option><option>Otro</option></select>
+      <div class="row"><input id="pr-cliente" placeholder="Cliente"><input id="pr-color-sel" type="color" value="#fbbf24" title="Color del proyecto" style="padding:3px;height:44px;flex:0 0 64px"></div>
+      <input id="pr-direccion" placeholder="📍 Dirección de la obra">
+      <div class="row"><input id="pr-objetivo" type="number" min="0" placeholder="Presupuesto objetivo $"><input id="pr-fin" type="date"></div>
+      <textarea id="pr-notas" placeholder="Notas del proyecto… (alcance, acordado con el cliente, etc.)"></textarea>
+      <button class="btn big" id="pr-guardar-btn" onclick="guardarProyecto()">Guardar proyecto</button>
+      <button class="btn ghost" id="pr-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionProyecto()">Cancelar edición</button>
+    </details>
+    <div id="proyectos-lista"></div>
+  </div>
 </section>
 
 <!-- PRESUPUESTOS -->
@@ -455,7 +476,7 @@ small.mut{color:var(--mut)}
   <div class="card">
     <h4 style="margin:0 0 6px">🎨 Interfaz — a tu gusto</h4>
     <label class="flabel">Tema</label>
-    <select id="aj-tema" onchange="guardarTema(this.value)"><option value="oscuro">🌙 Oscuro (actual)</option><option value="claro">☀️ Claro</option></select>
+    <select id="aj-tema" onchange="guardarTema(this.value)"><option value="oscuro">🌙 Oscuro</option><option value="claro">☀️ Claro</option><option value="auto">🔄 Automático (según el teléfono)</option><option value="negro">⬛ Negro puro AMOLED</option><option value="sepia">📜 Sepia cálido</option></select>
     <label class="flabel">Color de acento (botones y destacados)</label>
     <div class="row" style="margin-bottom:12px">
       <button class="swatch" data-color="#fbbf24" style="background:#fbbf24" title="Ámbar" onclick="guardarAcento('#fbbf24')"></button>
@@ -465,6 +486,8 @@ small.mut{color:var(--mut)}
       <button class="swatch" data-color="#f87171" style="background:#f87171" title="Rojo" onclick="guardarAcento('#f87171')"></button>
       <button class="swatch" data-color="#f472b6" style="background:#f472b6" title="Rosa" onclick="guardarAcento('#f472b6')"></button>
     </div>
+    <label class="flabel">O tu color a medida</label>
+    <input id="aj-acento-custom" type="color" value="#fbbf24" style="padding:4px;height:44px;margin-bottom:12px" onchange="guardarAcento(this.value)">
     <div class="row">
       <div><label class="flabel">Tamaño del texto</label><select id="aj-tamano" onchange="guardarTamano(this.value)"><option value="compacta">Compacta</option><option value="normal">Normal</option><option value="grande">Grande</option></select></div>
       <div><label class="flabel">Ancho del contenido</label><select id="aj-ancho" onchange="guardarAncho(this.value)"><option value="normal">Estrecho (teléfono)</option><option value="ancho">Ancho</option></select></div>
@@ -472,6 +495,17 @@ small.mut{color:var(--mut)}
     <div class="row">
       <div><label class="flabel">Esquinas</label><select id="aj-esquinas" onchange="guardarEsquinas(this.value)"><option value="normal">Normales</option><option value="redondo">Muy redondeadas</option><option value="recto">Rectas</option></select></div>
       <div><label class="flabel">Al abrir la app, ver primero</label><select id="aj-pantalla" onchange="guardarPantallaInicial(this.value)"><option value="hoy">Hoy</option><option value="agenda">Agenda</option><option value="trabajos">Trabajos</option><option value="presupuestos">Presupuestos</option></select></div>
+    </div>
+    <div class="row">
+      <div><label class="flabel">Fondo de pantalla</label><select id="aj-fondo" onchange="guardarFondo(this.value)"><option value="liso">Liso</option><option value="puntos">Puntos</option><option value="lineas">Líneas</option><option value="cuadricula">Cuadrícula (tipo plano eléctrico)</option></select></div>
+      <div><label class="flabel">Buscador global (arriba)</label><select id="aj-buscador" onchange="guardarBusqueda(this.value)"><option value="si">Mostrar</option><option value="no">Ocultar</option></select></div>
+    </div>
+    <label class="flabel">Pestañas visibles (las que destildás se esconden)</label>
+    <div class="row" style="margin-bottom:12px">
+      <label><input type="checkbox" class="tab-vis" data-tab="cobros" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Cobros</label>
+      <label><input type="checkbox" class="tab-vis" data-tab="materiales" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Materiales</label>
+      <label><input type="checkbox" class="tab-vis" data-tab="notas" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Notas</label>
+      <label><input type="checkbox" class="tab-vis" data-tab="guia" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Guía</label>
     </div>
     <small class="mut">Los cambios se aplican al toque y quedan guardados (incluidos en tu respaldo).</small>
   </div>
@@ -486,7 +520,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.10</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.11</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -505,6 +539,7 @@ small.mut{color:var(--mut)}
       <li><b>Link para clientes:</b> compartí <b>https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</b> — el cliente completa nombre, teléfono, dirección y detalle, y el pedido te llega a tu WhatsApp con notificación. Al compartir ese mensaje a esta app, el trabajo se crea solo con todos los datos. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link</button></li>
       <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
       <li><b>Chat completo:</b> en WhatsApp, ⋮ → Más → <b>Exportar chat</b> activando “Adjuntar archivos multimedia”. En <b>Trabajos → Importar chat exportado</b> podés cargar el archivo procesado (novedades.json, con audios transcriptos y contexto armados por Groq) o el <b>_chat.txt</b> suelto del zip. El trabajo guarda todo el historial 💬 y, si el cliente ya tiene un trabajo abierto, se fusiona ahí sin duplicar.</li>
+      <li><b>Proyectos de obra</b>: en Trabajos tocá <b>📁 Proyectos</b> para crear proyectos eléctricos (instalación, remodelación, tablero, iluminación, mantenimiento…) con dirección, objetivo en $ y color propio. Asigná trabajos al proyecto desde el formulario y seguí progreso y plata en cada tarjeta.</li>
       <li>Todo se puede <b>editar</b>: cada trabajo tiene botón <b>✏️ Editar</b> y abre el mismo formulario con todos los campos (cliente, teléfono, fecha y hora, dirección con botón Maps, proyecto, estado, estimación, urgencia, estimado, notas y horas). Lo mismo para presupuestos, materiales y tareas (✏️ en cada tarjeta).</li>
     </ol>
     <h4>📋 Presupuestar y cobrar</h4>
@@ -637,7 +672,7 @@ function seed(){
   var h=hoyISO(),d=new Date();d.setDate(d.getDate()+1);var man=isoOf(d);
   return {
     trabajos:[
-      {id:uid(),titulo:'EJEMPLO — Instalar 2 tomacorrientes y revisar térmica',cliente:'María Ejemplo',tel:'221 555-0001',fecha:h,estado:'Nuevo',origen:'WhatsApp',nota:'Mensaje de ejemplo: “Hola Darío, necesito dos tomas en el living.”',demo:true},
+      {id:uid(),titulo:'EJEMPLO — Instalar 2 tomacorrientes y revisar térmica',cliente:'María Ejemplo',tel:'221 555-0001',fecha:h,estado:'Nuevo',origen:'WhatsApp',nota:'Mensaje de ejemplo: “Hola Darío, necesito dos tomas en el living.”',proyecto:'EJEMPLO — Casa Poblet (instalación)',demo:true},
       {id:uid(),titulo:'EJEMPLO — Cambiar tablero principal',cliente:'Juan Ejemplo',tel:'221 555-0002',fecha:man,estado:'Presupuestado',origen:'WhatsApp',nota:'Tablero con térmicas nuevas.',demo:true}
     ],
     tareas:[
@@ -649,7 +684,8 @@ function seed(){
     ],
     pagos:[{id:uid(),presupuestoId:'presu-ejemplo',monto:20000,metodo:'Efectivo',nota:'Anticipo de ejemplo',fecha:h,demo:true}],
     materiales:[{id:uid(),nombre:'EJEMPLO — Cable 2,5 mm × 100 m',cant:1,precio:48000,prov:'Casa de electricidad',comprado:false,demo:true}],
-    notas:[{id:uid(),titulo:'Bienvenida',cuerpo:'# Bienvenida a tus notas\n\nGuardá acá lo de cada obra, proveedores y clientes.\n\n- Usá **#etiquetas** para encontrar rápido\n- Enlazá notas con [[enlaces]]\n- Ejemplo: #proveedores #tableros\n\nTocá **Leer** para ver el formato.',demo:true}]
+    notas:[{id:uid(),titulo:'Bienvenida',cuerpo:'# Bienvenida a tus notas\n\nGuardá acá lo de cada obra, proveedores y clientes.\n\n- Usá **#etiquetas** para encontrar rápido\n- Enlazá notas con [[enlaces]]\n- Ejemplo: #proveedores #tableros\n\nTocá **Leer** para ver el formato.',demo:true}],
+    proyectos:[{id:uid(),nombre:'EJEMPLO — Casa Poblet (instalación)',tipo:'Instalación nueva',cliente:'María Ejemplo',direccion:'Calle 48 e/12 y 13, Poblet',objetivoPresupuesto:350000,finObjetivo:'',color:'#fbbf24',notas:'Proyecto de ejemplo: instalación completa en la casa. Borralo con “Borrar ejemplos”.',archivada:false,demo:true}]
   };
 }
 function save(){
@@ -668,7 +704,7 @@ function saldoPresu(p){var pag=0;DB.pagos.forEach(function(x){if(x.presupuestoId
 function pagadoPresu(p){return totalPresu(p)-saldoPresu(p)}
 function totalPresu(p){var t=Number(p.mano)||0;(p.items||[]).forEach(function(i){t+=(Number(i.cant)||0)*(Number(i.precio)||0)});return t}
 function badgeEstado(e){var m={'Nuevo':'b-nuevo','Presupuestado':'b-presu','Enviado':'b-envi','Aprobado':'b-aprob','En obra':'b-obra','Terminado':'b-term','Cobrado':'b-cobr','Borrador':'b-borr','Rechazado':'b-rech'};return '<span class="badge '+(m[e]||'b-borr')+'">'+esc(e)+'</span>'}
-function hayEjemplos(){var hay=false;['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.demo)hay=true})});return hay}
+function hayEjemplos(){var hay=false;['trabajos','tareas','presupuestos','pagos','materiales','notas','proyectos'].forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.demo)hay=true})});return hay}
 function renderDemo(){$('demo-banner').style.display=hayEjemplos()?'block':'none'}
 function borrarEjemplos(){
   if(!hayEjemplos()){toast('No quedan datos de ejemplo');return}
@@ -679,6 +715,7 @@ function borrarEjemplos(){
   DB.pagos=DB.pagos.filter(function(x){return !x.demo&&!ids[x.presupuestoId]});
   DB.materiales=DB.materiales.filter(function(x){return !x.demo});
   DB.notas=DB.notas.filter(function(x){return !x.demo});
+  if(Array.isArray(DB.proyectos))DB.proyectos=DB.proyectos.filter(function(x){return !x.demo});
   save();renderAll();toast('Datos de ejemplo borrados');
 }
 function borrarTodo(){
@@ -1132,6 +1169,7 @@ function renderFiltros(){
   estados.forEach(function(e){h+='<button class="sbtn '+(filtroTrab===e?'on':'')+'" onclick="filtroTrab=\''+e+'\';renderTrabajos()">'+e+'</button>'});
   $('filtros-trabajo').innerHTML=h;
   var proys=['Todos'];
+  (DB.proyectos||[]).forEach(function(p){if(!p.archivada&&proys.indexOf(p.nombre)<0)proys.push(p.nombre)});
   DB.trabajos.forEach(function(t){if(t.proyecto&&proys.indexOf(t.proyecto)<0)proys.push(t.proyecto)});
   if(proys.indexOf(filtroProy)<0)filtroProy='Todos';
   var sel=$('filtro-proyecto');
@@ -1145,9 +1183,17 @@ function trabajoPresupuesto(tid){
 }
 function renderTrabajos(){
   renderFiltros();
-  var blv=$('vista-lista-btn'),btv=$('vista-tablero-btn');
-  if(blv)blv.className='sbtn'+(vistaTrabajos==='tablero'?'':' on');
+  poblarSelectsProyecto();
+  var blv=$('vista-lista-btn'),btv=$('vista-tablero-btn'),bpv=$('vista-proyectos-btn');
+  if(blv)blv.className='sbtn'+(vistaTrabajos==='lista'?' on':'');
   if(btv)btv.className='sbtn'+(vistaTrabajos==='tablero'?' on':'');
+  if(bpv)bpv.className='sbtn'+(vistaTrabajos==='proyectos'?' on':'');
+  var esProy=(vistaTrabajos==='proyectos');
+  var wrap=$('proyectos-wrap');
+  if(wrap)wrap.style.display=esProy?'':'none';
+  var tl=$('trabajos-lista');if(tl)tl.style.display=esProy?'none':'';
+  var fp=$('filtro-proyecto');if(fp)fp.style.display=esProy?'none':'';
+  if(esProy){renderProyectos();return}
   if(vistaTrabajos==='tablero'){renderTableroTrabajos();return}
   var lista=DB.trabajos.filter(function(t){return (filtroTrab==='Todos'||t.estado===filtroTrab)&&(filtroProy==='Todos'||t.proyecto===filtroProy)});
   if(!lista.length){$('trabajos-lista').innerHTML='<div class="empty">No hay trabajos acá todavía.<br>El primero entra por WhatsApp 💬</div>';return}
@@ -1157,7 +1203,7 @@ function renderTrabajos(){
     var ops='';ESTADOS_TRABAJO.forEach(function(e){ops+='<option '+(t.estado===e?'selected':'')+'>'+e+'</option>'});
     var pre=trabajoPresupuesto(t.id),meta='';
     if(pre)meta=fmt(totalPresu(pre))+' · saldo '+fmt(saldoPresu(pre));
-    var metaExtra=((t.direccion)?'<br>📍 '+esc(t.direccion)+' <button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.direccion)+'\',\'_blank\')">Maps</button>':'')+((Number(t.estimado)>0)?'<br>💰 Estimado: '+fmt(t.estimado):'')+(t.urgencia?'<br>🚦 Urgencia: <span class="badge '+(t.urgencia==='alta'?'b-rech':(t.urgencia==='media'?'b-obra':'b-term'))+'">'+esc(t.urgencia)+'</span>':'')+(t.proyecto?'<br>🏷 Proyecto: <b>'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'')+((Array.isArray(t.historial)&&t.historial.length)?'<br>💬 Historial del chat: '+t.historial.length+' mensajes <button class="sbtn" onclick="verHistorialTrabajo(\''+t.id+'\')">Ver</button>':'')+((Array.isArray(t.checklist)&&t.checklist.length)?'<br>☑ Checklist: '+t.checklist.filter(function(c){return c.hecha}).length+'/'+t.checklist.length+' <button class="sbtn" onclick="verChecklistTrabajo(\''+t.id+'\')">Ver</button>':'');
+    var metaExtra=((t.direccion)?'<br>📍 '+esc(t.direccion)+' <button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.direccion)+'\',\'_blank\')">Maps</button>':'')+((Number(t.estimado)>0)?'<br>💰 Estimado: '+fmt(t.estimado):'')+(t.urgencia?'<br>🚦 Urgencia: <span class="badge '+(t.urgencia==='alta'?'b-rech':(t.urgencia==='media'?'b-obra':'b-term'))+'">'+esc(t.urgencia)+'</span>':'')+(t.proyecto?'<br>🏷 Proyecto: <b style="color:'+(colorDeProyecto(t.proyecto)||'inherit')+'">'+esc(t.proyecto)+'</b>':'')+'<br>⏱ <span class="cronometro-val" data-id="'+t.id+'">'+esc(fmtDurMs(trabajoTiempoMs(t)))+'</span>'+(t.timerStart?' <b style="color:var(--red)">● corriendo</b>':'')+((Array.isArray(t.historial)&&t.historial.length)?'<br>💬 Historial del chat: '+t.historial.length+' mensajes <button class="sbtn" onclick="verHistorialTrabajo(\''+t.id+'\')">Ver</button>':'')+((Array.isArray(t.checklist)&&t.checklist.length)?'<br>☑ Checklist: '+t.checklist.filter(function(c){return c.hecha}).length+'/'+t.checklist.length+' <button class="sbtn" onclick="verChecklistTrabajo(\''+t.id+'\')">Ver</button>':'');
     h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(t.titulo)+'</h4>'+badgeEstado(t.estado)+'</div>'
       +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+(t.hora?' '+esc(t.hora):'')+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
       +(t.nota?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(t.nota.slice(0,260))+'</div>':'')
@@ -1764,6 +1810,11 @@ function renderAjustes(){
   var ic=$('aj-ins-cada');if(ic)ic.value=String(DB.insCada||15);
   var iv=$('aj-ins-veces');if(iv)iv.value=String(DB.insVeces||4);
   var tm=$('aj-tema');if(tm)tm.value=DB.tema||'oscuro';
+  var fon=$('aj-fondo');if(fon)fon.value=DB.fondo||'liso';
+  var bsc=$('aj-buscador');if(bsc)bsc.value=DB.mostrarBusqueda||'si';
+  var acC=$('aj-acento-custom');if(acC&&DB.acento)acC.value=DB.acento;
+  var tabVis=document.querySelectorAll('.tab-vis');
+  for(var tv=0;tv<tabVis.length;tv++)tabVis[tv].checked=!Array.isArray(DB.tabsOcultas)||DB.tabsOcultas.indexOf(tabVis[tv].getAttribute('data-tab'))<0;
   var teln=$('aj-telefono');if(teln&&document.activeElement!==teln)teln.value=DB.miTelefono||'2215548946';
   var tzn=$('aj-tamano');if(tzn)tzn.value=DB.tamano||'normal';
   var anc=$('aj-ancho');if(anc)anc.value=DB.ancho||'normal';
@@ -2422,7 +2473,11 @@ function sincronizarPreciosPlanilla(automatica){
 /* ---------- Personalización de interfaz (v1.8) ---------- */
 function aplicarPersonalizacion(){
   var docEl=document.documentElement;
-  docEl.setAttribute('data-tema',DB.tema==='claro'?'claro':'oscuro');
+  var temaDef=DB.tema||'oscuro';
+  var temaReal=temaDef;
+  if(temaDef==='auto')temaReal=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'claro':'oscuro';
+  docEl.setAttribute('data-tema',temaReal);
+  docEl.setAttribute('data-fondo',DB.fondo||'liso');
   var r=docEl.style;
   if(DB.acento)r.setProperty('--acc',DB.acento);
   var zooms={compacta:'0.88',normal:'1',grande:'1.15'};
@@ -2433,7 +2488,27 @@ function aplicarPersonalizacion(){
   var sws=document.querySelectorAll('.swatch');
   for(var i=0;i<sws.length;i++)sws[i].classList.toggle('on',sws[i].getAttribute('data-color')===(DB.acento||'#fbbf24'));
   var meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',DB.tema==='claro'?'#eef2f7':'#0f141b');
+  if(meta)meta.setAttribute('content',temaReal==='claro'?'#eef2f7':(temaReal==='sepia'?'#f3ead8':(temaReal==='negro'?'#000000':'#0f141b')));
+  var bs=$('busqueda-global');
+  if(bs)bs.style.display=DB.mostrarBusqueda==='no'?'none':'';
+  var ocultas=Array.isArray(DB.tabsOcultas)?DB.tabsOcultas:[];
+  var tabs=document.querySelectorAll('nav .tab');
+  for(var j=0;j<tabs.length;j++){
+    var dv=tabs[j].getAttribute('data-v');
+    tabs[j].classList.toggle('oculta-tab',ocultas.indexOf(dv)>-1);
+  }
+  var activa=document.querySelector('.view.on');
+  if(activa&&activa.id!=='view-hoy'&&ocultas.indexOf(activa.id.replace('view-',''))>-1)go('hoy');
+}
+function guardarFondo(v){DB.fondo=v;save();aplicarPersonalizacion();toast('Fondo actualizado')}
+function guardarBusqueda(v){DB.mostrarBusqueda=v;save();aplicarPersonalizacion();toast(v==='no'?'Buscador oculto':'Buscador visible')}
+function guardarTabsVisibles(){
+  var ocultas=[];
+  var boxes=document.querySelectorAll('.tab-vis');
+  for(var i=0;i<boxes.length;i++)if(!boxes[i].checked)ocultas.push(boxes[i].getAttribute('data-tab'));
+  DB.tabsOcultas=ocultas;
+  save();aplicarPersonalizacion();
+  toast('Pestañas visibles actualizadas');
 }
 function guardarTema(v){DB.tema=v;save();aplicarPersonalizacion();toast('Tema '+(v==='claro'?'claro ☀️':'oscuro 🌙'))}
 function guardarAcento(c){DB.acento=c;save();aplicarPersonalizacion();toast('Color de acento actualizado 🎨')}
@@ -2499,6 +2574,151 @@ function aplicarWizardGT(){
   var gwsha=$('gw-sha');
   if(gwsha&&puenteOK('getSigningSha1')){try{gwsha.textContent=AndroidBridge.getSigningSha1()||'—'}catch(e){}}
 }
+/* ---------- Proyectos de obra eléctrica (v1.11) ---------- */
+var proyectoEditId=null;
+function colorDeProyecto(nombre){
+  var c='';
+  (DB.proyectos||[]).forEach(function(p){if(!c&&p.nombre===nombre)c=p.color||''});
+  return c;
+}
+function poblarSelectsProyecto(){
+  ['n-proyecto','a-proyecto'].forEach(function(id){
+    var sel=$(id);if(!sel)return;
+    var cur=sel.value;
+    sel.innerHTML='<option value="">Sin proyecto</option>';
+    var nombres=[];
+    (DB.proyectos||[]).forEach(function(p){if(!p.archivada&&nombres.indexOf(p.nombre)<0)nombres.push(p.nombre)});
+    DB.trabajos.forEach(function(t){if(t.proyecto&&nombres.indexOf(t.proyecto)<0)nombres.push(t.proyecto)});
+    nombres.forEach(function(n){
+      var o=document.createElement('option');o.value=n;o.textContent='📁 '+n;
+      if(n===cur)o.selected=true;
+      sel.appendChild(o);
+    });
+    if(cur&&nombres.indexOf(cur)<0){
+      var o2=document.createElement('option');o2.value=cur;o2.textContent='📁 '+cur;o2.selected=true;sel.appendChild(o2);
+    }else{
+      sel.value=cur||'';
+    }
+  });
+}
+function resetProyectoForm(){
+  proyectoEditId=null;
+  ['pr-nombre','pr-cliente','pr-direccion','pr-objetivo','pr-fin','pr-notas'].forEach(function(id){var e=$(id);if(e)e.value=''});
+  $('pr-tipo').selectedIndex=0;
+  $('pr-color-sel').value='#fbbf24';
+  $('pr-form-summary').textContent='📁 Nuevo proyecto de obra eléctrica';
+  $('pr-guardar-btn').textContent='Guardar proyecto';
+  $('pr-cancelar-btn').style.display='none';
+}
+function cancelarEdicionProyecto(){resetProyectoForm()}
+function guardarProyecto(){
+  var nombre=$('pr-nombre').value.trim();
+  if(!nombre){toast('El proyecto necesita un nombre');$('pr-nombre').focus();return}
+  var duplicado=false;
+  (DB.proyectos||[]).forEach(function(p){if(p.nombre.toLowerCase()===nombre.toLowerCase()&&p.id!==proyectoEditId)duplicado=true});
+  if(duplicado){toast('Ya existe un proyecto con ese nombre');return}
+  var datos={
+    nombre:nombre,
+    tipo:$('pr-tipo').value,
+    cliente:$('pr-cliente').value.trim(),
+    direccion:$('pr-direccion').value.trim(),
+    objetivoPresupuesto:parseFloat($('pr-objetivo').value)||0,
+    finObjetivo:$('pr-fin').value||'',
+    color:$('pr-color-sel').value||'#fbbf24',
+    notas:$('pr-notas').value.trim()
+  };
+  if(proyectoEditId){
+    var p=null;
+    DB.proyectos.forEach(function(x){if(x.id===proyectoEditId)p=x});
+    if(p){
+      var viejo=p.nombre;
+      for(var k in datos)p[k]=datos[k];
+      if(viejo!==nombre){
+        DB.trabajos.forEach(function(t){if(t.proyecto===viejo)t.proyecto=nombre});
+        DB.tareas.forEach(function(t){if(t.proyecto===viejo)t.proyecto=nombre});
+        if(filtroProy===viejo)filtroProy=nombre;
+      }
+    }
+    toast('✏️ Proyecto actualizado ✓');
+  }else{
+    datos.id=uid();
+    datos.archivada=false;
+    datos.creada=Date.now();
+    if(!Array.isArray(DB.proyectos))DB.proyectos=[];
+    DB.proyectos.unshift(datos);
+    toast('📁 Proyecto creado ✓ Ahora asignale trabajos desde el formulario de trabajo');
+  }
+  resetProyectoForm();
+  save();renderAll();
+}
+function editarProyecto(id){
+  var p=null;(DB.proyectos||[]).forEach(function(x){if(x.id===id)p=x});if(!p)return;
+  proyectoEditId=id;
+  $('pr-nombre').value=p.nombre||'';
+  $('pr-tipo').value=p.tipo||'Instalación nueva';
+  $('pr-cliente').value=p.cliente||'';
+  $('pr-direccion').value=p.direccion||'';
+  $('pr-objetivo').value=Number(p.objetivoPresupuesto)||'';
+  $('pr-fin').value=p.finObjetivo||'';
+  $('pr-color-sel').value=p.color||'#fbbf24';
+  $('pr-notas').value=p.notas||'';
+  $('pr-form-summary').textContent='✏️ Editando proyecto';
+  $('pr-guardar-btn').textContent='💾 Guardar cambios';
+  $('pr-cancelar-btn').style.display='';
+  var box=$('proyecto-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+}
+function archivarProyecto(id,val){
+  (DB.proyectos||[]).forEach(function(p){if(p.id===id)p.archivada=!!val});
+  save();renderAll();
+  toast(val?'Proyecto archivado 🗂':'Proyecto desarchivado 📁');
+}
+function borrarProyecto(id){
+  if(!confirm('¿Borrar este proyecto? Los trabajos quedan con el nombre del proyecto como texto (no se borran).'))return;
+  DB.proyectos=(DB.proyectos||[]).filter(function(p){return p.id!==id});
+  if(proyectoEditId===id)resetProyectoForm();
+  save();renderAll();
+}
+function verTrabajosDeProyecto(nombre){
+  filtroProy=nombre;
+  vistaTrabajos='lista';
+  renderAll();
+  toast('📁 Trabajos de “'+nombre+'”');
+}
+function renderProyectos(){
+  var el=$('proyectos-lista');if(!el)return;
+  function tarjeta(p){
+    var tr=DB.trabajos.filter(function(t){return t.proyecto===p.nombre});
+    var term=tr.filter(function(t){return t.estado==='Terminado'||t.estado==='Cobrado'}).length;
+    var pct=tr.length?Math.round(term*100/tr.length):0;
+    var pres=0,saldo=0;
+    DB.presupuestos.forEach(function(pr){
+      if(pr.estado!=='Aprobado')return;
+      var delProyecto=false;
+      tr.forEach(function(t){if(t.id===pr.trabajoId)delProyecto=true});
+      if(delProyecto){pres+=totalPresu(pr);saldo+=saldoPresu(pr)}
+    });
+    var color=p.color||'#fbbf24';
+    return '<div class="card" style="border-left:6px solid '+color+'">'
+      +'<div class="row"><h4 style="margin:0;flex:1">📁 '+esc(p.nombre)+'</h4><span class="badge" style="background:'+color+'33;color:'+color+'">'+esc(p.tipo||'Obra')+'</span></div>'
+      +'<div class="meta">'
+      +(p.cliente?'👤 '+esc(p.cliente)+'<br>':'')
+      +(p.direccion?'📍 '+esc(p.direccion)+'<br>':'')
+      +'💰 Presupuestado aprobado: <b>'+fmt(pres)+'</b> · Saldo por cobrar: <b>'+fmt(saldo)+'</b>'
+      +(Number(p.objetivoPresupuesto)>0?'<br>🎯 Objetivo: '+fmt(p.objetivoPresupuesto):'')
+      +(p.finObjetivo?'<br>🎯 Fin objetivo: '+fechaEs(p.finObjetivo):'')
+      +'</div>'
+      +'<div style="background:var(--card2);border-radius:999px;height:10px;margin:10px 0;overflow:hidden"><div style="background:'+color+';height:100%;width:'+pct+'%"></div></div>'
+      +'<div class="meta">⚡ '+term+' de '+tr.length+' trabajos terminados ('+pct+'%)</div>'
+      +(p.notas?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(p.notas)+'</div>':'')
+      +'<div class="row" style="margin-top:10px"><button class="btn" onclick="verTrabajosDeProyecto(\''+esc(p.nombre)+'\')">Ver trabajos ('+tr.length+')</button><button class="btn ghost" onclick="editarProyecto(\''+p.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="archivarProyecto(\''+p.id+'\','+(p.archivada?'false':'true')+')">'+(p.archivada?'Desarchivar':'Archivar')+'</button><button class="iconbtn" onclick="borrarProyecto(\''+p.id+'\')">🗑</button></div></div>';
+  }
+  var activos=(DB.proyectos||[]).filter(function(p){return !p.archivada});
+  var archivados=(DB.proyectos||[]).filter(function(p){return p.archivada});
+  var hh=activos.map(tarjeta).join('');
+  if(archivados.length)hh+='<h3 class="mut">Archivados</h3>'+archivados.map(tarjeta).join('');
+  el.innerHTML=hh||'<div class="empty">Todavía no hay proyectos.<br>Creá el primero arriba: ej. “Casa Poblet — instalación” con tipo <b>Instalación nueva</b>, y asignale trabajos desde el formulario de trabajo.</div>';
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
@@ -2523,16 +2743,24 @@ function renderAll(){
   if(!DB.insCada)DB.insCada=15;
   if(!DB.insVeces)DB.insVeces=4;
   if(DB.contextoActual===undefined)DB.contextoActual='';
+  if(!Array.isArray(DB.proyectos))DB.proyectos=[];
   if(!DB.miTelefono)DB.miTelefono='2215548946';
   if(!DB.tema)DB.tema='oscuro';
   if(!DB.tamano)DB.tamano='normal';
   if(!DB.ancho)DB.ancho='normal';
   if(!DB.esquinas)DB.esquinas='normal';
   if(!DB.pantallaInicial)DB.pantallaInicial='hoy';
+  if(!DB.fondo)DB.fondo='liso';
+  if(!DB.mostrarBusqueda)DB.mostrarBusqueda='si';
+  if(!Array.isArray(DB.tabsOcultas))DB.tabsOcultas=[];
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
   if(DB.pantallaInicial&&$('view-'+DB.pantallaInicial))go(DB.pantallaInicial);
+  if(window.matchMedia){
+    var mqLS=window.matchMedia('(prefers-color-scheme: light)');
+    if(mqLS.addEventListener)mqLS.addEventListener('change',function(){if(DB.tema==='auto')aplicarPersonalizacion()});
+  }
   setInterval(updateCronos,1000);
   DB.tareas.forEach(function(t){if(t.remindAt&&Number(t.remindAt)>Date.now()&&!t.hecha)scheduleTareaReminder(t)});
   setTimeout(function(){

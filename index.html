@@ -171,7 +171,7 @@ small.mut{color:var(--mut)}
   <div class="card">
     <h4 style="margin:0 0 6px">📅 Google Calendar</h4>
     <div id="gcal-lista" class="meta">Cargando…</div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" onclick="renderGCal()">Actualizar</button><button class="btn ghost" id="gcal-btn-permiso" onclick="pedirPermisoGCal()">Conectar calendario</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" onclick="renderGCal()">Actualizar</button><button class="btn" onclick="sincronizarGTareas()">⟳ Sincronizar Tasks</button><button class="btn ghost" id="gcal-btn-permiso" onclick="pedirPermisoGCal()">Conectar calendario</button></div>
     <small class="mut">Los eventos creados desde acá aparecen en tu Google Calendar y se sincronizan solos.</small>
   </div>
   <div class="card">
@@ -380,15 +380,26 @@ small.mut{color:var(--mut)}
     </div>
     <label class="flabel" style="margin-top:10px">Lista de Google Tasks a usar</label>
     <select id="aj-glist" onchange="guardarGList(this.value)"><option value="">Se elige/crea al sincronizar</option></select>
-    <details style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">Cómo activar Google Tasks (una sola vez, 3 minutos)</summary>
-      <ol style="line-height:1.55;font-size:14px">
-        <li>En <b>console.cloud.google.com</b> creá (o elegí) un proyecto.</li>
-        <li><b>APIs y servicios → Biblioteca</b>: buscá <b>Google Tasks API</b> y activá.</li>
-        <li><b>Pantalla de consentimiento OAuth</b>: tipo External, tu mail como correo, y agregate como <b>usuario de prueba</b>.</li>
-        <li><b>Credenciales → Crear ID de cliente OAuth → Android</b>: paquete <b>com.dario.electricista</b> y la <b>SHA-1</b> de arriba.</li>
-        <li>Pegá el <b>Client ID</b> acá, tocá <b>Conectar Google</b>, iniciá sesión y aceptá. Después, <b>Sincronizar ahora</b>.</li>
-      </ol>
-    </details>
+    <div style="margin-top:14px">
+      <b>🚀 Activación guiada (una sola vez) — hacé cada paso con su botón, en orden:</b>
+      <div style="margin-top:8px;line-height:1.5;font-size:14px">
+        <div style="margin-bottom:10px"><label style="cursor:pointer"><input type="checkbox" id="gw1" style="width:auto;margin:0 6px 0 0" onchange="guardarWizardGT()"> <b>Paso 1 — Proyecto nuevo</b></label><br>
+          Tocá el botón, arriba ponéle un nombre (ej.: <i>Darío Electricista</i>) y <b>Crear</b>. Esperá unos segundos a que se cree.
+          <div style="margin-top:4px"><a class="sbtn" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Abrir: crear proyecto ↗</a></div></div>
+        <div style="margin-bottom:10px"><label style="cursor:pointer"><input type="checkbox" id="gw2" style="width:auto;margin:0 6px 0 0" onchange="guardarWizardGT()"> <b>Paso 2 — Activar Google Tasks API</b></label><br>
+          En la página que abre, arriba a la izquierda elegí el proyecto del Paso 1 y tocá <b>Activar</b>.
+          <div style="margin-top:4px"><a class="sbtn" href="https://console.cloud.google.com/apis/library/tasks.googleapis.com" target="_blank" rel="noopener">Abrir: activar Tasks API ↗</a></div></div>
+        <div style="margin-bottom:10px"><label style="cursor:pointer"><input type="checkbox" id="gw3" style="width:auto;margin:0 6px 0 0" onchange="guardarWizardGT()"> <b>Paso 3 — Pantalla de consentimiento</b></label><br>
+          Tipo <b>External</b> → nombre de la app: <i>Darío Electricista</i> → tu Gmail como correo → Guardar y continuar. Al final, en <b>Test users</b>, agregá tu mismo Gmail.
+          <div style="margin-top:4px"><a class="sbtn" href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener">Abrir: consentimiento ↗</a></div></div>
+        <div style="margin-bottom:10px"><label style="cursor:pointer"><input type="checkbox" id="gw4" style="width:auto;margin:0 6px 0 0" onchange="guardarWizardGT()"> <b>Paso 4 — Credencial de Android</b></label><br>
+          <b>Crear credenciales → ID de cliente OAuth → Android</b>. Nombre: cualquiera. Paquete: <b>com.dario.electricista</b> <button class="sbtn" onclick="copiarTextoApp('com.dario.electricista','Paquete copiado ✓')">Copiar paquete</button><br>
+          Huella SHA-1: <b id="gw-sha" style="word-break:break-all">—</b> <button class="sbtn" onclick="copiarSHA1()">Copiar SHA-1</button> → <b>Crear</b>. Te va a mostrar el Client ID.
+          <div style="margin-top:4px"><a class="sbtn" href="https://console.cloud.google.com/apis/credentials/oauthclient" target="_blank" rel="noopener">Abrir: crear credencial ↗</a></div></div>
+        <div style="margin-bottom:4px"><label style="cursor:pointer"><input type="checkbox" id="gw5" style="width:auto;margin:0 6px 0 0" onchange="guardarWizardGT()"> <b>Paso 5 — Conectar en la app</b></label><br>
+          Pegá ese <b>Client ID</b> en el campo de arriba de esta tarjeta → <b>Conectar Google</b> → aceptá el permiso → <b>Sincronizar ahora</b>. ¡Listo! 🎉</div>
+      </div>
+    </div>
     <small class="mut">La sincronización sube tus tareas a Google Tasks y baja las que crees allá. Vencimientos viajan como fecha; hora/recordatorio quedan en esta app (para eso está Google Calendar). En esta primera versión, borrar una tarea acá no la borra allá.</small>
   </div>
 
@@ -475,7 +486,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.9</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.10</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -2162,6 +2173,7 @@ function renderGTareasAjustes(){
     if(puenteOK('getSigningSha1')){try{sha.textContent=AndroidBridge.getSigningSha1()||'—'}catch(e){sha.textContent='—'}}
     else sha.textContent='(se ve en la app instalada)';
   }
+  aplicarWizardGT();
   var sel=$('aj-glist');
   if(sel&&Array.isArray(DB.googleListsCache)&&DB.googleListsCache.length){
     sel.innerHTML='<option value="">Una se crea/eliges al sincronizar</option>';
@@ -2458,6 +2470,34 @@ function copiarLinkClientes(){
     try{document.execCommand('copy');ok()}catch(e){toast('Copialo a mano: '+t)}
     document.body.removeChild(ta);
   }
+}
+/* ---------- Asistente Google Tasks: copiar datos + progreso ---------- */
+function copiarTextoApp(txt,msgOk){
+  function ok(){toast(msgOk||'Copiado ✓')}
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');ok()}catch(e){toast('Copialo a mano: '+txt)}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,function(){fallback()})}else fallback();
+}
+function copiarSHA1(){
+  var sha='';
+  try{if(puenteOK('getSigningSha1'))sha=AndroidBridge.getSigningSha1()}catch(e){}
+  if(!sha){toast('La SHA-1 se ve en la app instalada');return}
+  copiarTextoApp(sha,'SHA-1 copiada ✓ Pegala en Google Cloud');
+}
+function guardarWizardGT(){
+  DB.gtwiz={};
+  for(var i=1;i<=5;i++){var c=$('gw'+i);if(c)DB.gtwiz[i]=!!c.checked}
+  save();
+  var hechos=Object.keys(DB.gtwiz).filter(function(k){return DB.gtwiz[k]}).length;
+  if(hechos>=5)toast('🎉 ¡Asistente completo! Ahora: Conectar Google + Sincronizar ahora');
+}
+function aplicarWizardGT(){
+  if(DB.gtwiz)for(var i=1;i<=5;i++){var c=$('gw'+i);if(c)c.checked=!!DB.gtwiz[i]}
+  var gwsha=$('gw-sha');
+  if(gwsha&&puenteOK('getSigningSha1')){try{gwsha.textContent=AndroidBridge.getSigningSha1()||'—'}catch(e){}}
 }
 /* ---------- Arranque ---------- */
 function renderAll(){

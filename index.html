@@ -136,6 +136,7 @@ small.mut{color:var(--mut)}
     <button class="tab on" data-v="hoy" onclick="go('hoy')">Hoy</button>
     <button class="tab" data-v="agenda" onclick="go('agenda')">Agenda</button>
     <button class="tab" data-v="trabajos" onclick="go('trabajos')">Trabajos</button>
+    <button class="tab" data-v="clientes" onclick="go('clientes')">Clientes</button>
     <button class="tab" data-v="presupuestos" onclick="go('presupuestos')">Presupuestos</button>
     <button class="tab" data-v="cobros" onclick="go('cobros')">Cobros</button>
     <button class="tab" data-v="materiales" onclick="go('materiales')">Materiales</button>
@@ -281,6 +282,32 @@ small.mut{color:var(--mut)}
     </details>
     <div id="proyectos-lista"></div>
   </div>
+</section>
+
+<!-- CLIENTES -->
+<section class="view" id="view-clientes">
+  <h2>👥 Clientes</h2>
+  <p class="sub">Tu libreta de clientes: datos, dirección, historial de trabajos, presupuestos, pagos y tareas en una sola ficha. Los clientes que ya aparecen en tus trabajos se arman solos.</p>
+
+  <details class="formbox" id="cliente-form-box" open><summary id="cli-form-summary">＋ Nuevo cliente</summary>
+    <div class="row"><input id="c-nombre" placeholder="Nombre *"><input id="c-tel" placeholder="Teléfono / WhatsApp"></div>
+    <input id="c-direccion" placeholder="📍 Dirección principal">
+    <div class="row"><input id="c-zona" placeholder="Zona / barrio / localidad"><select id="c-categoria" style="margin-bottom:9px"><option value="">Categoría: sin definir</option><option>Particular</option><option>Comercio</option><option>Consorcio</option><option>Constructora</option><option>Industria</option><option>Referido</option><option>Otro</option></select></div>
+    <div class="row"><select id="c-conexion" style="margin-bottom:9px"><option value="">Tipo de conexión: sin definir</option><option>Monofásica</option><option>Bifásica</option><option>Trifásica</option><option>No aplica</option></select><select id="c-estado-instalacion" style="margin-bottom:9px"><option value="">Estado instalación: sin definir</option><option>Nueva</option><option>Existente buena</option><option>Existente vieja</option><option>A revisar</option><option>Peligrosa / urgente</option></select></div>
+    <input id="c-referido" placeholder="Referido por (opcional)">
+    <textarea id="c-notas" placeholder="Notas técnicas y de trato: acometida, tablero, horarios, cómo llegar, preferencias…"></textarea>
+    <button class="btn big" id="c-guardar-btn" onclick="guardarClienteForm()">Guardar cliente</button>
+    <button class="btn ghost" id="c-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionCliente()">Cancelar edición</button>
+  </details>
+
+  <input class="search" id="cli-buscar" placeholder="🔍 Buscar cliente por nombre, teléfono, dirección, zona o nota…" oninput="renderClientes()">
+  <div class="grid3">
+    <div class="stat"><b id="cs-total">0</b><span>Clientes</span></div>
+    <div class="stat"><b id="cs-telefonos">0</b><span>Con teléfono</span></div>
+    <div class="stat"><b id="cs-deuda">$0</b><span>Saldo por cobrar</span></div>
+  </div>
+  <div id="clientes-lista"></div>
+  <div id="cliente-ficha" style="display:none"></div>
 </section>
 
 <!-- PRESUPUESTOS -->
@@ -511,6 +538,16 @@ small.mut{color:var(--mut)}
   </div>
 
   <div class="card">
+    <h4 style="margin:0 0 6px">🤖 Planilla para Gemini (sin pisar tu histórica)</h4>
+    <p class="sub">Genera un <b>.xlsx nuevo</b> “Gestión Darío — copia v1” con pestañas listas para Gemini. Tu planilla histórica queda intacta: esta copia trae tus formatos + las salidas de la app.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="exportarParaGemini()">📥 Descargar .xlsx para Gemini</button>
+      <button class="btn ghost" onclick="copiarPromptGemini()">Copiar prompt de seguimiento</button>
+    </div>
+    <small class="mut">Subilo a Drive como planilla nueva y dale a Gemini la tarea periódica. Nada se escribe sobre tu archivo original desde la app.</small>
+  </div>
+
+  <div class="card">
     <h4 style="margin:0 0 6px">💾 Respaldo de datos</h4>
     <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto acá e importá.</p>
     <button class="btn ghost" onclick="exportarDatos()" style="margin-bottom:10px">Exportar respaldo</button>
@@ -520,7 +557,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.11</b> · Página para clientes (?cliente=1) + personalización de interfaz + catálogo que se actualiza solo desde tu planilla.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.12</b> · Clientes con ficha e historial + planilla para Gemini sin pisar tu histórica.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -536,6 +573,7 @@ small.mut{color:var(--mut)}
     <ol>
       <li>En WhatsApp, mantené apretado el mensaje del cliente y tocá <b>Compartir</b> → elegí <b>Darío Electricista</b>.</li>
       <li>La app abre el trabajo ya cargado: revisá cliente, teléfono y fecha, y tocá <b>Crear trabajo</b>. También podés pegar el texto a mano en la pestaña Trabajos.</li>
+      <li><b>Clientes:</b> en la pestaña <b>Clientes</b> cada persona tiene ficha editable (teléfono, dirección, zona, categoría, conexión, estado de instalación, referido y notas). Los trabajos y presupuestos crean la ficha solos; adentro ves historial, saldos y botones de trabajo/presupuesto/tarea.</li>
       <li><b>Link para clientes:</b> compartí <b>https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</b> — el cliente completa nombre, teléfono, dirección y detalle, y el pedido te llega a tu WhatsApp con notificación. Al compartir ese mensaje a esta app, el trabajo se crea solo con todos los datos. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link</button></li>
       <li>Desde cada trabajo podés escribirle al cliente por WhatsApp con un toque (botón verde).</li>
       <li><b>Chat completo:</b> en WhatsApp, ⋮ → Más → <b>Exportar chat</b> activando “Adjuntar archivos multimedia”. En <b>Trabajos → Importar chat exportado</b> podés cargar el archivo procesado (novedades.json, con audios transcriptos y contexto armados por Groq) o el <b>_chat.txt</b> suelto del zip. El trabajo guarda todo el historial 💬 y, si el cliente ya tiene un trabajo abierto, se fusiona ahí sin duplicar.</li>
@@ -671,6 +709,9 @@ function go(v){
 function seed(){
   var h=hoyISO(),d=new Date();d.setDate(d.getDate()+1);var man=isoOf(d);
   return {
+    clientes:[
+      {id:uid(),nombre:'María Ejemplo',tel:'221 555-0001',direccion:'Calle 48 e/12 y 13, Poblet',zona:'Poblet',categoria:'Particular',conexion:'Monofásica',estadoInstalacion:'Existente vieja',referidoPor:'',notas:'Ejemplo: prefiere horarios a la mañana.',creada:Date.now(),updatedAt:Date.now(),demo:true}
+    ],
     trabajos:[
       {id:uid(),titulo:'EJEMPLO — Instalar 2 tomacorrientes y revisar térmica',cliente:'María Ejemplo',tel:'221 555-0001',fecha:h,estado:'Nuevo',origen:'WhatsApp',nota:'Mensaje de ejemplo: “Hola Darío, necesito dos tomas en el living.”',proyecto:'EJEMPLO — Casa Poblet (instalación)',demo:true},
       {id:uid(),titulo:'EJEMPLO — Cambiar tablero principal',cliente:'Juan Ejemplo',tel:'221 555-0002',fecha:man,estado:'Presupuestado',origen:'WhatsApp',nota:'Tablero con térmicas nuevas.',demo:true}
@@ -697,14 +738,14 @@ function load(){
   var s='';
   try{if(window.AndroidBridge)s=AndroidBridge.loadData()}catch(e){}
   if(!s){try{s=localStorage.getItem(KEY)}catch(e){}}
-  if(s){try{DB=JSON.parse(s);if(DB&&DB.trabajos){['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});if(DB.tarifaHora===undefined)DB.tarifaHora=0;if(!DB.negocio)DB.negocio='Darío Electricista';if(!DB.focoMin)DB.focoMin=25;if(!DB.descansoMin)DB.descansoMin=5;if(DB.ajusteCalendarioId===undefined)DB.ajusteCalendarioId=0;return}}catch(e){}}
+  if(s){try{DB=JSON.parse(s);if(DB&&DB.trabajos){['trabajos','tareas','presupuestos','pagos','materiales','notas','clientes','proyectos'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});if(DB.tarifaHora===undefined)DB.tarifaHora=0;if(!DB.negocio)DB.negocio='Darío Electricista';if(!DB.focoMin)DB.focoMin=25;if(!DB.descansoMin)DB.descansoMin=5;if(DB.ajusteCalendarioId===undefined)DB.ajusteCalendarioId=0;return}}catch(e){}}
   DB=seed();save();
 }
 function saldoPresu(p){var pag=0;DB.pagos.forEach(function(x){if(x.presupuestoId===p.id)pag+=Number(x.monto)||0});return Math.max(0,totalPresu(p)-pag)}
 function pagadoPresu(p){return totalPresu(p)-saldoPresu(p)}
 function totalPresu(p){var t=Number(p.mano)||0;(p.items||[]).forEach(function(i){t+=(Number(i.cant)||0)*(Number(i.precio)||0)});return t}
 function badgeEstado(e){var m={'Nuevo':'b-nuevo','Presupuestado':'b-presu','Enviado':'b-envi','Aprobado':'b-aprob','En obra':'b-obra','Terminado':'b-term','Cobrado':'b-cobr','Borrador':'b-borr','Rechazado':'b-rech'};return '<span class="badge '+(m[e]||'b-borr')+'">'+esc(e)+'</span>'}
-function hayEjemplos(){var hay=false;['trabajos','tareas','presupuestos','pagos','materiales','notas','proyectos'].forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.demo)hay=true})});return hay}
+function hayEjemplos(){var hay=false;['trabajos','tareas','presupuestos','pagos','materiales','notas','proyectos','clientes'].forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.demo)hay=true})});return hay}
 function renderDemo(){$('demo-banner').style.display=hayEjemplos()?'block':'none'}
 function borrarEjemplos(){
   if(!hayEjemplos()){toast('No quedan datos de ejemplo');return}
@@ -716,11 +757,12 @@ function borrarEjemplos(){
   DB.materiales=DB.materiales.filter(function(x){return !x.demo});
   DB.notas=DB.notas.filter(function(x){return !x.demo});
   if(Array.isArray(DB.proyectos))DB.proyectos=DB.proyectos.filter(function(x){return !x.demo});
+  if(Array.isArray(DB.clientes))DB.clientes=DB.clientes.filter(function(x){return !x.demo});
   save();renderAll();toast('Datos de ejemplo borrados');
 }
 function borrarTodo(){
   if(!confirm('¿Seguro? Se borran TODOS tus trabajos, presupuestos, cobros, materiales y notas.'))return;
-  DB={trabajos:[],tareas:[],presupuestos:[],pagos:[],materiales:[],notas:[]};save();renderAll();toast('Todo borrado. Empezá cargando tu primer trabajo 💬');
+  DB={trabajos:[],tareas:[],presupuestos:[],pagos:[],materiales:[],notas:[],proyectos:[],clientes:[]};save();renderAll();toast('Todo borrado. Empezá cargando tu primer trabajo 💬');
 }
 /* ---------- Hoy ---------- */
 function renderHoy(){
@@ -1055,6 +1097,7 @@ function guardarTrabajoUnificado(){
     direccion:$('n-direccion').value.trim(),
     proyecto:$('n-proyecto').value.trim(),
     estado:$('n-estado').value||'Nuevo',
+    clienteId:'',
     estMin:parseInt($('n-estmin').value,10)||0,
     urgencia:$('n-urgencia').value||'',
     estimado:parseFloat($('n-estimado').value)||0,
@@ -1066,6 +1109,8 @@ function guardarTrabajoUnificado(){
     DB.trabajos.forEach(function(x){if(x.id===trabajoEditId)t=x});
     if(t){
       var estabaCorriendo=!!t.timerStart;
+      var cliVinculado=asegurarCliente({nombre:datos.cliente,tel:datos.tel,direccion:datos.direccion},true);
+      datos.clienteId=cliVinculado?cliVinculado.id:'';
       for(var k in datos)t[k]=datos[k];
       if(plantillaPendiente)t.checklist=plantillaPendiente;
       t.timerStart=estabaCorriendo?Date.now():0;
@@ -1077,6 +1122,8 @@ function guardarTrabajoUnificado(){
     $('n-guardar-btn').textContent='Guardar trabajo';
     $('n-cancelar-btn').style.display='none';
   }else{
+    var cliNuevo=asegurarCliente({nombre:datos.cliente,tel:datos.tel,direccion:datos.direccion},true);
+    datos.clienteId=cliNuevo?cliNuevo.id:'';
     datos.id=uid();
     datos.origen=origenTrabajoForm();
     datos.timerStart=0;
@@ -1118,7 +1165,8 @@ function crearTrabajoWA(){guardarTrabajoUnificado()}
 function crearTrabajoManual(){guardarTrabajoUnificado()}
 function crearTrabajoDia(){
   var titulo=$('a-titulo').value.trim();if(!titulo){toast('Escribí el título del trabajo');return}
-  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('a-cliente').value.trim(),tel:$('a-tel').value.trim(),fecha:selDia,estado:'Nuevo',origen:'Agenda',nota:'',proyecto:$('a-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
+  var cliDia=asegurarCliente({nombre:$('a-cliente').value.trim(),tel:$('a-tel').value.trim()},true);
+  DB.trabajos.unshift({id:uid(),titulo:titulo,cliente:$('a-cliente').value.trim(),tel:$('a-tel').value.trim(),clienteId:cliDia?cliDia.id:'',fecha:selDia,estado:'Nuevo',origen:'Agenda',nota:'',proyecto:$('a-proyecto').value.trim(),estMin:0,tiempoMs:0,timerStart:0});
   save();renderAll();toast('Trabajo para el '+fechaEs(selDia)+' ✓');
 }
 function crearTareaDia(){
@@ -1256,7 +1304,18 @@ function renderSelectTrabajos(){
 }
 function presuTrabajoCambio(){
   var id=$('p-trabajo').value;if(!id)return;
-  DB.trabajos.forEach(function(t){if(t.id===id){$('p-cliente').value=t.cliente||'';$('p-tel').value=t.tel||''}});
+  DB.trabajos.forEach(function(t){
+    if(t.id===id){
+      $('p-cliente').value=t.cliente||'';
+      $('p-tel').value=t.tel||'';
+      var c=clientePorTrabajo(t);
+      if(c){
+        if(!t.clienteId)t.clienteId=c.id;
+        if(!t.tel&&c.tel)t.tel=c.tel;
+        if(!t.direccion&&c.direccion)t.direccion=c.direccion;
+      }
+    }
+  });
 }
 function guardarTarifa(v){DB.tarifaHora=parseFloat(v)||0;save();toast('Tu hora quedó en '+fmt(DB.tarifaHora))}
 function cargarHorasEnPresu(){
@@ -1310,9 +1369,11 @@ function crearPresupuesto(){
     var pre=null;
     DB.presupuestos.forEach(function(x){if(x.id===presupuestoEditId)pre=x});
     if(pre){
+      var cliEdit=asegurarCliente({nombre:cliente||'Cliente',tel:$('p-tel').value.trim()},true);
       pre.trabajoId=$('p-trabajo').value||'';
       pre.cliente=cliente||'Cliente';
       pre.tel=$('p-tel').value.trim();
+      pre.clienteId=cliEdit?cliEdit.id:'';
       pre.items=items;
       pre.mano=parseFloat($('p-mano').value)||0;
       pre.validez=parseInt($('p-validez').value,10)||15;
@@ -1321,7 +1382,8 @@ function crearPresupuesto(){
     save();renderAll();calcPre();toast('✏️ Presupuesto actualizado ✓');
     return;
   }
-  var pre={id:uid(),trabajoId:$('p-trabajo').value||'',cliente:cliente||'Cliente',tel:$('p-tel').value.trim(),items:items,mano:parseFloat($('p-mano').value)||0,validez:parseInt($('p-validez').value,10)||15,estado:'Borrador',fecha:hoyISO()};
+  var cliPre=asegurarCliente({nombre:cliente||'Cliente',tel:$('p-tel').value.trim()},true);
+  var pre={id:uid(),trabajoId:$('p-trabajo').value||'',cliente:cliente||'Cliente',tel:$('p-tel').value.trim(),clienteId:cliPre?cliPre.id:'',items:items,mano:parseFloat($('p-mano').value)||0,validez:parseInt($('p-validez').value,10)||15,estado:'Borrador',fecha:hoyISO()};
   DB.presupuestos.unshift(pre);
   var tid=pre.trabajoId;
   if(tid)DB.trabajos.forEach(function(t){if(t.id===tid&&t.estado==='Nuevo')t.estado='Presupuestado'});
@@ -1596,7 +1658,7 @@ function importarDatosDesde(id){
   var s=$(id).value.trim();if(!s){toast('Pegá primero el texto del respaldo');return}
   try{
     var d=JSON.parse(s);
-    ['trabajos','tareas','presupuestos','pagos','materiales','notas'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+    ['trabajos','tareas','presupuestos','pagos','materiales','notas','clientes','proyectos'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
     if(d.tarifaHora===undefined)d.tarifaHora=0;
     DB=d;save();renderAll();toast('Respaldo importado ✓');
   }catch(e){toast('Ese texto no es un respaldo válido')}
@@ -1972,10 +2034,12 @@ function importarNovedades(obj){
   lista.forEach(function(nv){
     if(!nv||!nv.trabajo)return;
     var hist=Array.isArray(nv.historial)?nv.historial:[];
+    var cliImp=asegurarCliente({nombre:nv.cliente||nv.trabajo.cliente||'',tel:nv.tel||nv.trabajo.tel||'',direccion:nv.trabajo.direccion||''},true);
     var existente=null;
     if(nv.tel)DB.trabajos.forEach(function(t){if(!existente&&mismosTel(t.tel,nv.tel)&&t.estado!=='Terminado'&&t.estado!=='Cobrado')existente=t});
     if(!existente&&nv.cliente)DB.trabajos.forEach(function(t){if(!existente&&String(t.cliente||'').toLowerCase()===String(nv.cliente).toLowerCase()&&t.estado!=='Terminado'&&t.estado!=='Cobrado')existente=t});
     if(existente){
+      if(cliImp)existente.clienteId=cliImp.id;
       existente.historial=fusionarHistorial(existente.historial||[],hist);
       if(nv.trabajo.nota&&String(existente.nota||'').indexOf(nv.trabajo.nota)<0){
         existente.nota=(existente.nota?existente.nota+'\n':'')+'— Contexto '+hoyISO()+': '+nv.trabajo.nota;
@@ -1983,7 +2047,7 @@ function importarNovedades(obj){
       if(nv.trabajo.proyecto&&!existente.proyecto)existente.proyecto=nv.trabajo.proyecto;
       actualizados++;
     }else{
-      DB.trabajos.unshift({id:uid(),titulo:nv.trabajo.titulo||'Trabajo de chat exportado',cliente:nv.cliente||'',tel:nv.tel||'',fecha:nv.trabajo.fecha||hoyISO(),estado:nv.trabajo.estado||'Nuevo',origen:nv.trabajo.origen||'Chat exportado',nota:nv.trabajo.nota||'',proyecto:nv.trabajo.proyecto||'',estMin:0,tiempoMs:0,timerStart:0,historial:hist});
+      DB.trabajos.unshift({id:uid(),titulo:nv.trabajo.titulo||'Trabajo de chat exportado',cliente:nv.cliente||'',tel:nv.tel||'',clienteId:cliImp?cliImp.id:'',direccion:nv.trabajo.direccion||'',fecha:nv.trabajo.fecha||hoyISO(),estado:nv.trabajo.estado||'Nuevo',origen:nv.trabajo.origen||'Chat exportado',nota:nv.trabajo.nota||'',proyecto:nv.trabajo.proyecto||'',estMin:0,tiempoMs:0,timerStart:0,historial:hist});
       creados++;
     }
     if(nv.tareaSugerida&&nv.tareaSugerida.texto){
@@ -2063,6 +2127,7 @@ function renderBusqueda(q){
   DB.presupuestos.forEach(function(p){if(hay(p.cliente))res.push({tipo:'presupuesto',id:p.id,label:'📋 Presupuesto '+fmt(totalPresu(p)),sub:p.cliente+' · '+p.estado})});
   DB.notas.forEach(function(n){if(hay(n.titulo+' '+(n.cuerpo||'')))res.push({tipo:'nota',id:n.id,label:'📝 '+n.titulo,sub:'Nota'})});
   DB.materiales.forEach(function(m){if(hay(m.nombre))res.push({tipo:'material',id:m.id,label:'🧰 '+m.nombre,sub:(m.comprado?'comprado':'por comprar')})});
+  (DB.clientes||[]).forEach(function(c){if(hay(c.nombre+' '+c.tel+' '+c.direccion+' '+c.zona+' '+c.categoria+' '+c.notas))res.push({tipo:'cliente',id:c.id,label:'👤 '+c.nombre,sub:(c.tel||'sin teléfono')+' · '+(c.direccion||c.zona||'sin dirección')})});
   var hh='';
   res.slice(0,12).forEach(function(r){hh+='<button class="listrow" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;color:var(--txt)" onclick="verResultado(\''+r.tipo+'\',\''+r.id+'\')"><div class="grow"><div class="t">'+esc(r.label)+'</div><div class="m">'+esc(r.sub)+'</div></div></button>'});
   box.innerHTML=hh||'<div class="empty" style="padding:10px">Sin resultados para “'+esc(q)+'”</div>';
@@ -2075,6 +2140,7 @@ function verResultado(tipo,id){
   else if(tipo==='presupuesto')go('presupuestos');
   else if(tipo==='material')go('materiales');
   else if(tipo==='nota'){go('notas');editarNota(id)}
+  else if(tipo==='cliente'){clienteAbiertoId=id;go('clientes');renderClientes()}
   window.scrollTo(0,0);
 }
 function plantillasDefault(){return [
@@ -2644,7 +2710,8 @@ function guardarProyecto(){
     datos.id=uid();
     datos.archivada=false;
     datos.creada=Date.now();
-    if(!Array.isArray(DB.proyectos))DB.proyectos=[];
+  if(!Array.isArray(DB.proyectos))DB.proyectos=[];
+  if(!Array.isArray(DB.clientes))DB.clientes=[];
     DB.proyectos.unshift(datos);
     toast('📁 Proyecto creado ✓ Ahora asignale trabajos desde el formulario de trabajo');
   }
@@ -2719,11 +2786,460 @@ function renderProyectos(){
   if(archivados.length)hh+='<h3 class="mut">Archivados</h3>'+archivados.map(tarjeta).join('');
   el.innerHTML=hh||'<div class="empty">Todavía no hay proyectos.<br>Creá el primero arriba: ej. “Casa Poblet — instalación” con tipo <b>Instalación nueva</b>, y asignale trabajos desde el formulario de trabajo.</div>';
 }
+/* ---------- Clientes (v1.12): ficha 360° sin pisar historial ---------- */
+var clienteEditId=null,clienteAbiertoId=null;
+function telNormCli(s){
+  var d=digitosTel(s||'');
+  if(!d)return '';
+  if(d.indexOf('54')===0)d=d.slice(2);
+  if(d.charAt(0)==='9')d=d.slice(1);
+  if(d.charAt(0)==='0')d=d.slice(1);
+  return d.slice(-10);
+}
+function normNombreCli(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+}
+function clientesDB(){
+  if(!Array.isArray(DB.clientes))DB.clientes=[];
+  return DB.clientes.leer;
+}
+function asegurarCliente(c,avanzarRegistro){
+  if(!Array.isArray(DB.clientes))DB.clientes=[];
+  var nombre=String((c&&c.nombre)||'').trim();
+  var tel=String((c&&c.tel)||'').trim();
+  var telN=telNormCli(tel);
+  var nombreN=normNombreCli(nombre);
+  var found=null;
+  DB.clientes.forEach(function(x){
+    if(found)return;
+    if(telN&&telNormCli(x.tel)===telN)found=x;
+    else if(nombreN&&normNombreCli(x.nombre)===nombreN)found=x;
+  });
+  if(found){
+    if(nombre&&!found.nombre)found.nombre=nombre;
+    if(tel&&!found.tel)found.tel=tel;
+    if(c&&c.direccion&&!found.direccion)found.direccion=c.direccion;
+    if(avanzarRegistro)found.updatedAt=Date.now();
+    return found;
+  }
+  var nuevo={
+    id:(c&&c.id)||uid(),
+    nombre:nombre||'Cliente sin nombre',
+    tel:tel,
+    direccion:(c&&c.direccion)||'',
+    zona:(c&&c.zona)||'',
+    categoria:(c&&c.categoria)||'',
+    conexion:(c&&c.conexion)||'',
+    estadoInstalacion:(c&&c.estadoInstalacion)||'',
+    referidoPor:(c&&c.referidoPor)||'',
+    notas:(c&&c.notas)||'',
+    creada:(c&&c.creada)||Date.now(),
+    updatedAt:Date.now(),
+    demo:!!(c&&c.demo)
+  };
+  DB.clientes.unshift(nuevo);
+  return nuevo;
+}
+function clientePorId(id){
+  var found=null;
+  (DB.clientes||[]).forEach(function(c){if(c.id===id)found=c});
+  return found;
+}
+function clientePorTrabajo(t){
+  if(!t)return null;
+  if(t.clienteId){
+    var porId=clientePorId(t.clienteId);
+    if(porId)return porId;
+  }
+  var telN=telNormCli(t.tel),nombreN=normNombreCli(t.cliente);
+  var found=null;
+  (DB.clientes||[]).forEach(function(c){
+    if(found)return;
+    if(telN&&telNormCli(c.tel)===telN)found=c;
+    else if(nombreN&&normNombreCli(c.nombre)===nombreN)found=c;
+  });
+  return found;
+}
+function clientePorPresupuesto(p){
+  if(!p)return null;
+  if(p.clienteId){
+    var porId=clientePorId(p.clienteId);
+    if(porId)return porId;
+  }
+  if(p.trabajoId){
+    var tr=null;
+    DB.trabajos.forEach(function(t){if(t.id===p.trabajoId)tr=t});
+    var ct=clientePorTrabajo(tr);
+    if(ct)return ct;
+  }
+  var telN=telNormCli(p.tel),nombreN=normNombreCli(p.cliente);
+  var found=null;
+  (DB.clientes||[]).forEach(function(c){
+    if(found)return;
+    if(telN&&telNormCli(c.tel)===telN)found=c;
+    else if(nombreN&&normNombreCli(c.nombre)===nombreN)found=c;
+  });
+  return found;
+}
+function derivarClientesAutomaticos(){
+  if(!Array.isArray(DB.clientes))DB.clientes=[];
+  DB.trabajos.forEach(function(t){
+    if(t&&t.cliente){
+      var c=asegurarCliente({nombre:t.cliente,tel:t.tel,direccion:t.direccion},false);
+      if(c&&!t.clienteId)t.clienteId=c.id;
+    }
+  });
+  DB.presupuestos.forEach(function(p){
+    if(p&&p.cliente){
+      var c=asegurarCliente({nombre:p.cliente,tel:p.tel},false);
+      if(c&&!p.clienteId)p.clienteId=c.id;
+    }
+  });
+}
+function trabajosDeCliente(c){
+  return DB.trabajos.filter(function(t){
+    if(!c)return false;
+    if(t.clienteId===c.id)return true;
+    var tc=clientePorTrabajo(t);
+    return !!tc&&tc.id===c.id;
+  });
+}
+function presupuestosDeCliente(c){
+  return DB.presupuestos.filter(function(p){
+    if(!c)return false;
+    if(p.clienteId===c.id)return true;
+    var pc=clientePorPresupuesto(p);
+    return !!pc&&pc.id===c.id;
+  });
+}
+function pagosDeCliente(c){
+  var pres=presupuestosDeCliente(c),ids={};
+  pres.forEach(function(p){ids[p.id]=1});
+  return DB.pagos.filter(function(x){return ids[x.presupuestoId]});
+}
+function resumenCliente(c){
+  var tr=trabajosDeCliente(c),pr=presupuestosDeCliente(c),pag=pagosDeCliente(c);
+  var debe=0,cobrado=0,presupuestado=0,horas=0;
+  pr.forEach(function(p){
+    if(p.estado!=='Rechazado')presupuestado+=totalPresu(p);
+    debe+=saldoPresu(p);
+  });
+  pag.forEach(function(x){cobrado+=Number(x.monto)||0});
+  tr.forEach(function(t){horas+=trabajoTiempoMs(t)});
+  return {trabajos:tr,presupuestos:pr,pagos:pag,debe:Math.max(0,debe),cobrado:cobrado,presupuestado:presupuestado,horasMs:horas};
+}
+function resetClienteForm(){
+  clienteEditId=null;
+  ['c-nombre','c-tel','c-direccion','c-zona','c-referido','c-notas'].forEach(function(id){var e=$(id);if(e)e.value=''});
+  $('c-categoria').value='';$('c-conexion').value='';$('c-estado-instalacion').value='';
+  $('cli-form-summary').textContent='＋ Nuevo cliente';
+  $('c-guardar-btn').textContent='Guardar cliente';
+  $('c-cancelar-btn').style.display='none';
+}
+function cancelarEdicionCliente(){resetClienteForm();toast('Edición de cliente cancelada')}
+function guardarClienteForm(){
+  var nombre=$('c-nombre').value.trim();
+  if(!nombre){toast('El cliente necesita un nombre');$('c-nombre').focus();return}
+  var datos={
+    nombre:nombre,
+    tel:$('c-tel').value.trim(),
+    direccion:$('c-direccion').value.trim(),
+    zona:$('c-zona').value.trim(),
+    categoria:$('c-categoria').value,
+    conexion:$('c-conexion').value,
+    estadoInstalacion:$('c-estado-instalacion').value,
+    referidoPor:$('c-referido').value.trim(),
+    notas:$('c-notas').value.trim()
+  };
+  if(clienteEditId){
+    var c=clientePorId(clienteEditId);
+    if(c){
+      for(var k in datos)c[k]=datos[k];
+      c.updatedAt=Date.now();
+    }
+    resetClienteForm();
+    save();renderAll();toast('✏️ Cliente actualizado ✓');
+    return;
+  }
+  var nuevo=asegurarCliente(datos,true);
+  for(var k2 in datos)nuevo[k2]=datos[k2];
+  nuevo.updatedAt=Date.now();
+  resetClienteForm();
+  save();renderAll();clienteAbiertoId=nuevo.id;renderClientes();
+  toast('👥 Cliente guardado ✓');
+}
+function editarClientePorId(id){
+  var c=clientePorId(id);if(!c)return;
+  clienteEditId=id;
+  $('c-nombre').value=c.nombre||'';
+  $('c-tel').value=c.tel||'';
+  $('c-direccion').value=c.direccion||'';
+  $('c-zona').value=c.zona||'';
+  $('c-categoria').value=c.categoria||'';
+  $('c-conexion').value=c.conexion||'';
+  $('c-estado-instalacion').value=c.estadoInstalacion||'';
+  $('c-referido').value=c.referidoPor||'';
+  $('c-notas').value=c.notas||'';
+  $('cli-form-summary').textContent='✏️ Editando cliente: '+c.nombre;
+  $('c-guardar-btn').textContent='💾 Guardar cambios';
+  $('c-cancelar-btn').style.display='';
+  var box=$('cliente-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+}
+function vincularTrabajoACliente(t,c){
+  if(!t||!c)return;
+  t.cliente=c.nombre||t.cliente||'';
+  if(c.tel)t.tel=c.tel;
+  if(c.direccion&&!t.direccion)t.direccion=c.direccion;
+  t.clienteId=c.id;
+}
+function vincularPresupuestoACliente(p,c){
+  if(!p||!c)return;
+  p.cliente=c.nombre||p.cliente||'';
+  if(c.tel)p.tel=c.tel;
+  p.clienteId=c.id;
+}
+function aplicarClienteATrabajoFormulario(cliId){
+  var c=clientePorId(cliId);if(!c)return;
+  if($('n-cliente')&&!$('n-cliente').value.trim())$('n-cliente').value=c.nombre||'';
+  if($('n-tel')&&!$('n-tel').value.trim())$('n-tel').value=c.tel||'';
+  if($('n-direccion')&&!$('n-direccion').value.trim())$('n-direccion').value=c.direccion||'';
+}
+function nuevoTrabajoDesdeCliente(cliId){
+  var c=clientePorId(cliId);if(!c)return;
+  cancelarEdicionTrabajo();
+  resetTrabajoForm();
+  if($('n-cliente'))$('n-cliente').value=c.nombre||'';
+  if($('n-tel'))$('n-tel').value=c.tel||'';
+  if($('n-direccion'))$('n-direccion').value=c.direccion||'';
+  go('trabajos');
+  var box=$('trabajo-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+  toast('⚡ Trabajo nuevo para '+c.nombre+': título, fecha y guardá');
+}
+function nuevoPresupuestoDesdeCliente(cliId){
+  var c=clientePorId(cliId);if(!c)return;
+  resetPresuForm();
+  if($('p-cliente'))$('p-cliente').value=c.nombre||'';
+  if($('p-tel'))$('p-tel').value=c.tel||'';
+  go('presupuestos');
+  var box=$('presu-form-box');
+  if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
+  toast('📋 Presupuesto nuevo para '+c.nombre);
+}
+function tareaDesdeCliente(cliId){
+  var c=clientePorId(cliId);if(!c)return;
+  var inp=$('tarea-rapida');
+  if(inp)inp.value='Llamar a '+c.nombre;
+  go('hoy');
+  toast('✓ Escribí el detalle y tocá Agregar');
+  setTimeout(function(){if(inp){inp.focus();inp.scrollIntoView({behavior:'smooth'})}},80);
+}
+function abrirCliente(id){
+  clienteAbiertoId=(clienteAbiertoId===id?null:id);
+  renderClientes();
+  if(clienteAbiertoId)setTimeout(function(){var el=$('cliente-ficha');if(el)el.scrollIntoView({behavior:'smooth'})},60);
+}
+function cerrarFichaCliente(){clienteAbiertoId=null;renderClientes()}
+function borrarCliente(id){
+  var c=clientePorId(id);if(!c)return;
+  if(!confirm('¿Borrar la ficha de “'+c.nombre+'”?\n\nNo se borran sus trabajos, presupuestos ni pagos: solo la ficha de cliente.'))return;
+  DB.clientes=DB.clientes.filter(function(x){return x.id!==id});
+  if(clienteAbiertoId===id)clienteAbiertoId=null;
+  if(clienteEditId===id)resetClienteForm();
+  save();renderAll();toast('Ficha de cliente borrada (historial conservado)');
+}
+function fichaClienteHTML(c,r){
+  var telBtn=(c.tel&&telWa(c.tel))?'<button class="sbtn" onclick="escribirWA(\''+esc(c.tel)+'\')">💬 WhatsApp</button>':'';
+  var mapsBtn=c.direccion?'<button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.direccion)+'\',\'_blank\')">📍 Maps</button>':'';
+  var trab=r.trabajos.map(function(t){
+    return '<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc((t.direccion||c.direccion||''))+' · '+fechaEs(t.fecha)+'</div></div>'+badgeEstado(t.estado)+'</div>';
+  }).join('')||'<div class="empty">Todavía no hay trabajos cargados para este cliente.</div>';
+  var pres=r.presupuestos.map(function(p){
+    return '<div class="listrow"><div class="grow"><div class="t">📋 '+fmt(totalPresu(p))+' · saldo '+fmt(saldoPresu(p))+'</div><div class="m">'+fechaEs(p.fecha)+' · válido '+(p.validez||15)+' días</div></div>'+badgeEstado(p.estado)+'</div>';
+  }).join('')||'<div class="empty">Sin presupuestos todavía.</div>';
+  var pags=r.pagos.map(function(x){
+    return '<div class="listrow"><div class="grow"><div class="t">💰 '+fmt(x.monto)+' <small class="mut">· '+esc(x.metodo||'')+'</small></div><div class="m">'+fechaEs(x.fecha)+(x.nota?' · '+esc(x.nota):'')+'</div></div></div>';
+  }).join('')||'<div class="empty">Sin pagos registrados.</div>';
+  var metas=[];
+  if(c.categoria)metas.push('🏷 '+c.categoria);
+  if(c.conexion)metas.push('🔌 '+c.conexion);
+  if(c.estadoInstalacion)metas.push('Estado: '+c.estadoInstalacion);
+  if(c.zona)metas.push('Zona: '+c.zona);
+  if(c.referidoPor)metas.push('Referido por: '+c.referidoPor);
+  return '<div class="card"><div class="row"><h3 style="margin:0;flex:1">👤 '+esc(c.nombre)+'</h3><button class="iconbtn" onclick="cerrarFichaCliente()">✕</button></div>'
+    +'<div class="meta">'
+    +(c.tel?'📱 '+esc(c.tel)+'<br>':'')
+    +(c.direccion?'📍 '+esc(c.direccion)+'<br>':'')
+    +(metas.length?esc(metas.join(' · '))+'<br>':'')
+    +'⚡ '+r.trabajos.length+' trabajos · 📋 '+r.presupuestos.length+' presupuestos · 💰 Cobrado '+fmt(r.cobrado)+' · Saldo '+fmt(r.debe)+' · ⏱ '+fmtDurMs(r.horasMs)
+    +'</div>'
+    +(c.notas?'<div class="meta" style="margin-top:8px;white-space:pre-wrap">'+esc(c.notas)+'</div>':'')
+    +'<div class="row" style="margin-top:10px">'+telBtn+mapsBtn+'<button class="btn ghost" onclick="editarClientePorId(\''+c.id+'\')">✏️ Editar</button><button class="btn" onclick="nuevoTrabajoDesdeCliente(\''+c.id+'\')">⚡ Trabajo</button></div>'
+    +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="nuevoPresupuestoDesdeCliente(\''+c.id+'\')">📋 Presupuesto</button><button class="btn ghost" onclick="tareaDesdeCliente(\''+c.id+'\')">✓ Tarea</button><button class="iconbtn" onclick="borrarCliente(\''+c.id+'\')">🗑</button></div>'
+    +'<h4>Trabajos</h4>'+trab
+    +'<h4>Presupuestos</h4>'+pres
+    +'<h4>Pagos</h4>'+pags
+    +'</div>';
+}
+function renderClientes(){
+  var listaEl=$('clientes-lista');if(!listaEl)return;
+  derivarClientesAutomaticos();
+  var q=($('cli-buscar')&&$('cli-buscar').value||'').toLowerCase().trim();
+  var todos=(DB.clientes||[]).slice();
+  todos.sort(function(a,b){return normNombreCli(a.nombre)<normNombreCli(b.nombre)?-1:1});
+  var filtrados=todos.filter(function(c){
+    if(!q)return true;
+    return (c.nombre+' '+c.tel+' '+c.direccion+' '+c.zona+' '+c.categoria+' '+c.notas).toLowerCase().indexOf(q)>-1;
+  });
+  var conTel=0,deuda=0;
+  todos.forEach(function(c){if(c.tel)conTel++;deuda+=resumenCliente(c).debe});
+  if($('cs-total'))$('cs-total').textContent=todos.length;
+  if($('cs-telefonos'))$('cs-telefonos').textContent=conTel;
+  if($('cs-deuda'))$('cs-deuda').textContent=fmt(deuda);
+  var abierto=clientePorId(clienteAbiertoId);
+  var hh='';
+  filtrados.forEach(function(c){
+    var r=resumenCliente(c);
+    var ultima=r.trabajos.length?fechaEs(r.trabajos[0].fecha):'—';
+    hh+='<div class="listrow"><div class="grow"><div class="t">👤 '+esc(c.nombre)+'</div><div class="m">'
+      +esc(c.tel||'sin teléfono')+' · Último trabajo: '+esc(ultima)+'<br>'
+      +'⚡ '+r.trabajos.length+' · 📋 '+r.presupuestos.length+' · Saldo '+fmt(r.debe)
+      +'</div></div><button class="sbtn" onclick="abrirCliente(\''+c.id+'\')">'+(clienteAbiertoId===c.id?'Cerrar':'Ver ficha')+'</button></div>';
+  });
+  listaEl.innerHTML=hh||'<div class="empty">No hay clientes'+(q?' que coincidan con la búsqueda':' todavía')+'.<br>Creá el primero arriba o cargá un trabajo: la ficha se arma sola.</div>';
+  var ficha=$('cliente-ficha');
+  if(ficha){
+    if(abierto){ficha.style.display='';ficha.innerHTML=fichaClienteHTML(abierto,resumenCliente(abierto))}
+    else{ficha.style.display='none';ficha.innerHTML=''}
+  }
+}
+/* ---------- Planilla para Gemini (copia nueva, sin pisar la histórica) ---------- */
+function csvCell(v){
+  var s=String(v==null?'':v);
+  return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function csvSheet(nombre,headers,rows){
+  var out=[csvCell(nombre)];
+  out.push(headers.map(csvCell).join(','));
+  rows.forEach(function(r){out.push(headers.map(function(h){return csvCell(r[h]==null?'':r[h])}).join(','))});
+  return out.join('\n');
+}
+function buildGeminiWorkbookCSV(){
+  derivarClientesAutomaticos();
+  var parts=[];
+  parts.push(csvSheet('📋_TRABAJOS',
+    ['Cliente','Dirección','Fecha','Estado','Mano de Obra ($)','Pagado','Prioridad','Descripción','Deuda Pendiente ($)','Origen'],
+    DB.trabajos.map(function(t){
+      var mano=0;
+      DB.presupuestos.forEach(function(p){if(p.trabajoId===t.id)mano+=Number(p.mano)||0});
+      return {
+        'Cliente':t.cliente||(clientePorTrabajo(t)||{}).nombre||'',
+        'Dirección':t.direccion||'',
+        'Fecha':t.fecha||'',
+        'Estado':t.estado||'',
+        'Mano de Obra ($)':mano,
+        'Pagado':(t.estado==='Cobrado'?'Sí':'No'),
+        'Prioridad':t.urgencia==='alta'?'Alta':(t.urgencia==='media'?'Media':'Baja'),
+        'Descripción':[t.titulo,t.nota,t.proyecto?'Proyecto: '+t.proyecto:''].filter(Boolean).join(' | '),
+        'Deuda Pendiente ($)':(function(){var s=0;DB.presupuestos.forEach(function(p){if(p.trabajoId===t.id)s+=saldoPresu(p)});return s})(),
+        'Origen':'app'
+      };
+    })
+  ));
+  parts.push(csvSheet('👥_CLIENTES',
+    ['Nombre','Teléfono','Dirección','Zona','Tipo Conexión','Estado Instalación','Categoría','Notas Técnicas'],
+    (DB.clientes||[]).slice().sort(function(a,b){return normNombreCli(a.nombre)<normNombreCli(b.nombre)?-1:1}).map(function(c){
+      return {'Nombre':c.nombre||'','Teléfono':c.tel||'','Dirección':c.direccion||'','Zona':c.zona||'','Tipo Conexión':c.conexion||'','Estado Instalación':c.estadoInstalacion||'','Categoría':c.categoria||'','Notas Técnicas':[c.notas,c.referidoPor?'Referido por: '+c.referidoPor:''].filter(Boolean).join(' | ')};
+    })
+  ));
+  var cobrado=0,pendiente=0;
+  DB.pagos.forEach(function(x){cobrado+=Number(x.monto)||0});
+  DB.presupuestos.forEach(function(p){if(p.estado==='Aprobado'||p.estado==='Enviado')pendiente+=saldoPresu(p)});
+  parts.push(csvSheet('💰_RESUMEN',['Concepto','Monto / Cantidad'],[
+    {'Concepto':'COBRADO (pagos registrados)','Monto / Cantidad':cobrado},
+    {'Concepto':'PENDIENTE DE COBRO (enviados/aprobados)','Monto / Cantidad':pendiente},
+    {'Concepto':'TRABAJOS EN CURSO','Monto / Cantidad':DB.trabajos.filter(function(t){return t.estado==='En obra'}).length},
+    {'Concepto':'PRESUPUESTOS PENDIENTES DE RESPUESTA','Monto / Cantidad':DB.presupuestos.filter(function(p){return p.estado==='Enviado'}).length},
+    {'Concepto':'TOTAL CLIENTES','Monto / Cantidad':(DB.clientes||[]).length},
+    {'Concepto':'CLIENTES CON TELÉFONO','Monto / Cantidad':(DB.clientes||[]).filter(function(c){return !!c.tel}).length}
+  ]));
+  parts.push(csvSheet('📋_PRESUPUESTOS',['Fecha','Cliente','Teléfono','Estado','Total ($)','Saldo ($)','Pagado ($)','Validez días','Trabajo vinculado'],
+    DB.presupuestos.map(function(p){
+      var tt=null;DB.trabajos.forEach(function(t){if(t.id===p.trabajoId)tt=t.titulo});
+      return {'Fecha':p.fecha||'','Cliente':p.cliente||'','Teléfono':p.tel||'','Estado':p.estado||'','Total ($)':totalPresu(p),'Saldo ($)':saldoPresu(p),'Pagado ($)':pagadoPresu(p),'Validez días':p.validez||15,'Trabajo vinculado':tt||''};
+    })
+  ));
+  var det=[];
+  DB.presupuestos.forEach(function(p){
+    (p.items||[]).forEach(function(it){det.push({'Fecha presupuesto':p.fecha||'','Cliente':p.cliente||'','Ítem':it.desc||'','Cantidad':it.cant||1,'Precio unitario ($)':it.precio||0,'Subtotal ($)':(Number(it.cant)||0)*(Number(it.precio)||0)})});
+    if(Number(p.mano)>0)det.push({'Fecha presupuesto':p.fecha||'','Cliente':p.cliente||'','Ítem':'Mano de obra','Cantidad':1,'Precio unitario ($)':p.mano,'Subtotal ($)':p.mano});
+  });
+  parts.push(csvSheet('🧾_DETALLE_PRESUPUESTOS',['Fecha presupuesto','Cliente','Ítem','Cantidad','Precio unitario ($)','Subtotal ($)'],det));
+  parts.push(csvSheet('💸_PAGOS',['Fecha','Cliente','Monto ($)','Método','Nota','Presupuesto'],
+    DB.pagos.map(function(x){
+      var nom='';
+      DB.presupuestos.forEach(function(p){if(p.id===x.presupuestoId)nom=p.cliente});
+      return {'Fecha':x.fecha||'','Cliente':nom,'Monto ($)':x.monto||0,'Método':x.metodo||'','Nota':x.nota||'','Presupuesto':x.presupuestoId||''};
+    })
+  ));
+  parts.push(csvSheet('✅_TAREAS',['Texto','Fecha','Hora','Estado GTD','Hecha','Contextos','Proyecto','Estimación (min)','Repetir'],
+    DB.tareas.map(function(t){
+      return {'Texto':t.texto||'','Fecha':t.fecha||'','Hora':t.hora||'','Estado GTD':estadoGTD(t),'Hecha':t.hecha?'Sí':'No','Contextos':(t.contextos||[]).join(', '),'Proyecto':t.proyecto||'','Estimación (min)':t.estMin||0,'Repetir':etiquetaRecurrencia(t)};
+    })
+  ));
+  parts.push(csvSheet('📁_PROYECTOS',['Nombre','Tipo','Cliente','Dirección','Objetivo ($)','Fin objetivo','Color','Trabajos'],
+    (DB.proyectos||[]).map(function(p){
+      return {'Nombre':p.nombre||'','Tipo':p.tipo||'','Cliente':p.cliente||'','Dirección':p.direccion||'','Objetivo ($)':p.objetivoPresupuesto||0,'Fin objetivo':p.finObjetivo||'','Color':p.color||'','Trabajos':DB.trabajos.filter(function(t){return t.proyecto===p.nombre}).length};
+    })
+  ));
+  parts.push(csvSheet('🛒_COMPRAS',['Material','Cantidad','Precio ($)','Proveedor','Comprado'],
+    DB.materiales.map(function(m){return {'Material':m.nombre||'','Cantidad':m.cant||1,'Precio ($)':m.precio||0,'Proveedor':m.prov||'','Comprado':m.comprado?'Sí':'No'}})
+  ));
+  parts.push(csvSheet('🤖_SUGERENCIAS_GEMINI',['Fecha','Tipo','Cliente / Trabajo','Sugerencia','Prioridad','Estado'],[]));
+  parts.push(csvSheet('ℹ️_LEEME_GEMINI',['Campo','Valor'],[
+    {'Campo':'Origen','Valor':'Exportado desde la app Darío Electricista. La app es la fuente de verdad; esta planilla es copia de trabajo y no pisa la histórica.'},
+    {'Campo':'Generado','Valor':new Date().toISOString()},
+    {'Campo':'Instrucción','Valor':'Si podés escribir en 🤖_SUGERENCIAS_GEMINI, dejá ahí cada acción con fecha, tipo, cliente/trabajo y prioridad. Si no podés escribir la planilla, devolvé el informe en el chat con el mismo formato.'},
+    {'Campo':'Prioridad de análisis','Valor':'1) Cobros vencidos y saldos. 2) Presupuestos enviados sin respuesta hace +3 días. 3) Tareas vencidas y trabajos de hoy. 4) Compras faltantes para obras aprobadas. 5) Proyectos cerca de su fecha fin objetivo.'}
+  ]));
+  return parts.join('\n\n');
+}
+function exportarParaGemini(){
+  try{
+    var csv=buildGeminiWorkbookCSV();
+    if(window.AndroidBridge&&AndroidBridge.saveTextFile){
+      var nombre='Gestion Dario - copia v1 '+hoyISO()+'.csv';
+      var r=AndroidBridge.saveTextFile(nombre,csv);
+      if(r&&String(r).indexOf('OK')===0){toast('📥 Copia para Gemini guardada en Descargas');return}
+    }
+    var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');a.href=url;a.download='Gestion Dario - copia v1 '+hoyISO()+'.csv';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    toast('📥 Copia para Gemini descargada (CSV multi-pestaña)');
+  }catch(e){toast('No se pudo generar la copia: '+(e&&e.message?e.message:e))}
+}
+function copiarPromptGemini(){
+  var txt=[
+    'Sos mi asistente de gestión como electricista en Argentina (plata en ARS).',
+    'Revisá la planilla “Gestión Darío — copia v1” (pestañas Trabajos, Clientes, Presupuestos, Pagos, Tareas, Proyectos, Compras) y hacé seguimiento:',
+    '1) A cobrar: quién debe, cuánto y hace cuánto; redactá un mensaje breve de reclamo por WhatsApp.',
+    '2) Presupuestos Enviados sin respuesta hace +3 días: listalos con un borrador de seguimiento.',
+    '3) Tareas vencidas, trabajos de hoy y próximos pasos por proyecto.',
+    '4) Compras faltantes: cruza presupuestos aprobados contra la pestaña Compras.',
+    'Si podés escribir la planilla, dejá cada acción en 🤖_SUGERENCIAS_GEMINI (Fecha, Tipo, Cliente/Trabajo, Sugerencia, Prioridad, Estado=Pendiente). Si no, devolvé todo en el chat con ese mismo formato.',
+    'La app es la fuente de verdad: no inventes datos que no estén en la planilla.'
+  ].join('\n');
+  abrirModal('🤖 Prompt para la tarea de Gemini',txt,'');
+  copiarTextoApp(txt,'Prompt de Gemini copiado ✓ Pegalo en tu tarea programada');
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
-  renderTrabajos();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();
+  renderTrabajos();renderClientes();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();
 }
 (function init(){
   load();

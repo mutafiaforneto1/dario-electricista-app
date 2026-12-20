@@ -610,7 +610,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.17</b> · Agenda inteligente: carga real, días libres, sugerencia de fecha, Semana, agrupar por zona.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.18</b> · Google visible en Agenda (incluye feriados recurrentes) + selección en Semana.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -1159,6 +1159,7 @@ function sugerirFechaParaDuracion(minutos,sinTrabajoId){
   for(var i=0;i<21&&res.length<4;i++){
     var iso=isoMasDias(hoyISO(),i);
     if(esDiaBloqueado(iso))continue;
+    if(esFeriadoFijo(iso))continue;
     var libres=huecosDia(iso,dur,sinTrabajoId);
     if(!libres.length)continue;
     var c0=cargaDiaMin(iso,sinTrabajoId);
@@ -1190,12 +1191,30 @@ function irAHoy(){
   if(semanaRef)semanaRef=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   renderCal();renderDia();renderSemana();
 }
+/* Feriados de fábrica (respetados en sugerencias aunque Google no los muestre) */
+var FERIADOS_FIJOS_AR={'01-01':'Año Nuevo','03-24':'Día de la Memoria','05-01':'Día del Trabajador','05-25':'Revolución de Mayo','06-20':'Día de la Bandera','07-09':'Día de la Independencia','12-08':'Día de la Inmaculada','12-25':'Navidad'};
+function nombreFeriadoFijo(iso){
+  var key=String(iso||'').slice(5);
+  return FERIADOS_FIJOS_AR[key]||'';
+}
+function esFeriadoFijo(iso){return !!nombreFeriadoFijo(iso)}
+function eventosGoogleDelDia(iso){
+  var out=[];
+  (window.gcalCache||[]).forEach(function(ev){
+    var d=new Date(Number(ev.start));
+    if(isoOf(d)===iso)out.push(ev);
+  });
+  return out;
+}
+function tieneEventoGoogle(iso){
+  return eventosGoogleDelDia(iso).length>0;
+}
 function renderDiasLibres(){
   var el=$('dias-libres');if(!el)return;
   var libres=[],cargados=[],bloq=[];
   for(var i=0;i<14;i++){
     var iso=isoMasDias(hoyISO(),i);
-    if(esDiaBloqueado(iso)){bloq.push(iso);continue}
+    if(esDiaBloqueado(iso)||esFeriadoFijo(iso)){if(esFeriadoFijo(iso))bloq.push(iso);continue}
     var c=cargaDiaMin(iso,'');
     var items=itemsDia(iso,'');
     if(c===0&&items.length===0)libres.push(iso);
@@ -1227,12 +1246,15 @@ function renderCal(){
     var dots='';
     if(DB.trabajos.some(function(t){return t.fecha===iso}))dots+='🔵';
     if(DB.tareas.some(function(t){return t.fecha===iso&&!t.hecha}))dots+='🟢';
+    if(tieneEventoGoogle(iso))dots+='🟣';
     var carga=cargaDiaMin(iso,'');
     var clase='cell '+(iso===hoyISO()?'today ':'')+(iso===selDia?'sel':'');
-    if(esDiaBloqueado(iso))clase+=' bloq';
+    if(esDiaBloqueado(iso)||esFeriadoFijo(iso))clase+=' bloq';
     else if(carga>=jornadaMin())clase+=' sobre';
     else if(carga===0)clase+=' libre';
-    cells+='<button class="'+clase+'" onclick="elegirDia(\''+iso+'\')">'+d+(dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
+    var tituloCelda='';
+    if(esFeriadoFijo(iso))tituloCelda=' title="'+esc(nombreFeriadoFijo(iso))+'"';
+    cells+='<button class="'+clase+'"'+tituloCelda+' onclick="elegirDia(\''+iso+'\')">'+d+(dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
   }
   $('cal-grid').innerHTML=cells;
 }
@@ -1260,11 +1282,18 @@ function renderSemana(){
     var carga=cargaDiaMin(iso,'');
     var pct=Math.min(100,Math.round(carga*100/Math.max(1,jornadaMin())));
     var items=itemsDia(iso,'').sort(function(a,b){return a.inicio-b.inicio});
-    var blq=esDiaBloqueado(iso);
-    hh+='<div style="border:1px solid '+(iso===hoyISO()?'var(--acc)':'var(--line)')+';border-radius:10px;padding:6px;background:'+(iso===selDia?'var(--card)':'var(--card2)')+';min-height:120px;cursor:pointer" onclick="elegirDia(\''+iso+'\')">'
-      +'<div style="font-weight:800;font-size:12px;text-align:center">'+nombres[i]+' '+d.getDate()+'</div>'
+    var blq=esDiaBloqueado(iso)||esFeriadoFijo(iso);
+    var evsG=eventosGoogleDelDia(iso);
+    var esSel=(iso===selDia);
+    hh+='<div style="border:'+(esSel?'2px solid var(--acc)':'1px solid '+(iso===hoyISO()?'var(--acc)':'var(--line)'))+';border-radius:10px;padding:6px;background:'+(esSel?'var(--card)':'var(--card2)')+';min-height:120px;cursor:pointer" onclick="elegirDia(\''+iso+'\')">'
+      +'<div style="font-weight:800;font-size:12px;text-align:center">'+nombres[i]+' '+d.getDate()+(esSel?' ✓':'')+'</div>'
       +'<div style="background:var(--input);border-radius:999px;height:6px;margin:5px 0;overflow:hidden"><div style="background:'+(pct>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pct+'%"></div></div>'
-      +(blq?'<div class="mut" style="font-size:11px;text-align:center">🚫 bloqueado</div>':'');
+      +(blq?'<div class="mut" style="font-size:11px;text-align:center">🚫 '+(esFeriadoFijo(iso)?esc(nombreFeriadoFijo(iso)):'bloqueado')+'</div>':'');
+    evsG.slice(0,2).forEach(function(ev){
+      var dd=new Date(Number(ev.start));
+      var hs=ev.allDay?'todo el día':(dd.getHours()<10?'0':'')+dd.getHours()+':'+(dd.getMinutes()<10?'0':'')+dd.getMinutes();
+      hh+='<div style="font-size:11px;line-height:1.35;margin-bottom:3px;color:var(--vio)">🟣 '+hs+' '+esc(ev.title.slice(0,26))+'</div>';
+    });
     items.slice(0,5).forEach(function(x){
       hh+='<div style="font-size:11px;line-height:1.35;margin-bottom:3px">'+(x.tipo==='trabajo'?'⚡':'✓')+' '+(x.conHora?pad2(Math.floor(x.inicio/60))+':'+pad2(x.inicio%60)+' ':'')+esc(x.titulo.slice(0,28))+'</div>';
     });
@@ -1273,7 +1302,14 @@ function renderSemana(){
   }
   el.innerHTML=hh+'</div><small class="mut" style="display:block;margin-top:6px">Tocá un día para verlo en detalle abajo. Barra = carga vs tu jornada ('+fmtDurMin(jornadaMin())+').</small>';
 }
-function elegirDia(iso){selDia=iso;renderCal();renderDia()}
+function elegirDia(iso){
+  selDia=iso;
+  renderCal();renderDia();renderSemana();
+  setTimeout(function(){
+    var el=$('dia-titulo');
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  },40);
+}
 function moverDiaTrabajo(id,delta){
   DB.trabajos.forEach(function(t){
     if(t.id===id&&t.fecha){
@@ -1305,11 +1341,23 @@ function renderDia(){
   var pctJ=Math.min(100,Math.round(estDia*100/Math.max(1,jornada)));
   var libres=huecosDia(selDia,60,'');
   var bloqTag=esDiaBloqueado(selDia)?' <span class="badge b-rech">🚫 bloqueado</span>':'';
+  if(esFeriadoFijo(selDia))bloqTag+=' <span class="badge b-obra">🎄 '+esc(nombreFeriadoFijo(selDia))+'</span>';
+  var evsG=eventosGoogleDelDia(selDia);
+  var htmlGoogle='';
+  if(evsG.length){
+    htmlGoogle='<div class="card" style="padding:10px 12px;margin-bottom:10px"><h4 style="margin:0 0 6px">🟣 Google Calendar</h4>';
+    evsG.forEach(function(ev){
+      var dd=new Date(Number(ev.start));
+      var hs=ev.allDay?'todo el día':(dd.getHours()<10?'0':'')+dd.getHours()+':'+(dd.getMinutes()<10?'0':'')+dd.getMinutes();
+      htmlGoogle+='<div class="meta">• '+hs+' — <b>'+esc(ev.title)+'</b></div>';
+    });
+    htmlGoogle+='</div>';
+  }
   var html='<div class="card" style="padding:10px 12px;margin-bottom:10px"><div class="meta">⌛ Carga del día: <b>'+fmtDurMin(estDia)+'</b> de '+fmtDurMin(jornada)+' ('+pctJ+'%)'+(estDia>=jornada?' ⚠️ Día sobrecargado':'')+bloqTag+'</div>'
     +'<div style="background:var(--card2);border-radius:999px;height:9px;margin:7px 0;overflow:hidden"><div style="background:'+(pctJ>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pctJ+'%"></div></div>'
     +(libres.length?'<div class="meta">🆓 Huecos libres: '+libres.map(function(l){return pad2(Math.floor(l.ini/60))+':'+pad2(l.ini%60)+'–'+pad2(Math.floor(l.fin/60))+':'+pad2(l.fin%60)}).join(' · ')+'</div>':'<div class="meta">Sin huecos de 1 h o más en la jornada.</div>')
     +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="cerrarDiaYPasarPendientes()">🌙 Cerrar el día: pasar pendientes a mañana</button></div>'
-    +'</div>';
+    +'</div>'+htmlGoogle;
   DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){
     html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+(t.hora?' · '+esc(t.hora):'')+(Number(t.estMin)>0?' · ~'+fmtDurMin(t.estMin):'')+'</div></div>'+htmlMoverDia('trabajo',t.id)+badgeEstado(t.estado)+'</div>';
   });

@@ -68,7 +68,7 @@ details.formbox[open] summary{margin-bottom:12px}
 .calhead b{font-size:16px;text-transform:capitalize}
 .caldow,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .caldow div{text-align:center;color:var(--mut);font-size:12px;font-weight:700;padding:4px 0}
-.cell{min-height:52px;border-radius:10px;border:1px solid transparent;background:var(--card2);color:var(--txt);cursor:pointer;font-size:14px;padding:5px 2px;font-family:inherit}
+.cell{min-height:64px;border-radius:10px;border:1px solid transparent;background:var(--card2);color:var(--txt);cursor:pointer;font-size:14px;padding:5px 2px;font-family:inherit}
 .cell.blank{background:transparent;cursor:default}
 .cell.today{border-color:var(--acc)}
 .cell.sel{background:var(--acc);color:var(--acc-d);font-weight:800}
@@ -169,6 +169,7 @@ small.mut{color:var(--mut)}
   </div>
   <button class="btn wa big" onclick="go('trabajos');setTimeout(function(){document.getElementById('wa-txt').focus()},80)">💬 Nuevo trabajo desde WhatsApp</button>
   <div id="crono-banner" class="banner" style="display:none;margin-top:12px">⏱ <span id="crono-banner-txt"></span><br><button class="btn" onclick="detenerCronoActual()">Detener cronómetro</button></div>
+  <div class="card" style="margin-top:12px"><div id="hoy-clima" class="meta">🌡️ Clima: cargando…</div></div>
   <h3>Hoy en agenda</h3>
   <div id="hoy-lista"></div>
   <h3>🗓 Plan del día</h3>
@@ -529,6 +530,11 @@ small.mut{color:var(--mut)}
     <input id="aj-telefono" placeholder="Ej.: 221 555-1234" onchange="guardarTelefonoNegocio(this.value)">
     <label class="flabel">Planilla de precios (Google Sheets pública — opcional, si no queda el catálogo incluido)</label>
     <input id="aj-planilla" placeholder="ID de la planilla (el de la URL) o link completa" onchange="guardarPlanillaPrecios(this.value)">
+    <div class="row" style="margin-top:6px">
+      <div><label class="flabel">Ciudad base para el clima</label><input id="aj-clima-lat" type="number" step="0.0001" placeholder="Lat (ej.: -34.9205)" onchange="guardarCiudadBase()"></div>
+      <div><label class="flabel">&nbsp;</label><input id="aj-clima-lon" type="number" step="0.0001" placeholder="Lon (ej.: -57.9536)" onchange="guardarCiudadBase()"></div>
+    </div>
+    <small class="mut">Por defecto: La Plata (-34.9205, -57.9536). Si el cliente tiene GPS, el clima de su trabajo usa su ubicación.</small>
     <small class="mut">Si pegás tu planilla pública con lector, el catálogo se actualiza solo desde ahí cada 3 días.</small>
     <small class="mut">La página para clientes apunta a este número. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link para clientes</button> <span style="word-break:break-all">https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</span></small>
     <small class="mut">Se usa para convertir las horas del cronómetro en mano de obra en los presupuestos.</small>
@@ -610,7 +616,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.19</b> · Vista Semana limpia (sin fila duplicada de días).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.20</b> · Agenda amplia (Semana por defecto) + clima por trabajo con alerta de lluvia.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -1086,7 +1092,7 @@ function toggleRecordatorio(id){
 }
 /* ---------- Calendario ---------- */
 /* ---------- Agenda inteligente (v1.17): carga, huecos, sugerencias ---------- */
-var vistaAgenda='mes',semanaRef=null;
+var vistaAgenda='semana',semanaRef=null,climaCache={},climaCargando=false;
 function jornadaMin(){return Number(DB.jornadaMin)||480}
 function guardarJornada(v){
   DB.jornadaMin=Math.max(60,parseInt(v,10)||480);
@@ -1175,7 +1181,9 @@ function renderSugerenciasFecha(){
   if(!sug.length){el.innerHTML='<div class="meta">🔍 Con '+fmtDurMin(dur)+' no entra en los próximos 21 días (revisá bloqueos o bajá la estimación).</div>';return}
   var hh='<div class="meta" style="margin-bottom:6px">💡 <b>Te sugiero</b> (según duración '+fmtDurMin(dur)+'):</div>';
   sug.forEach(function(s){
-    hh+='<button class="sbtn" onclick="aplicarSugerenciaFecha(\''+s.iso+'\',\''+s.hora+'\')">📅 '+fechaEs(s.iso)+' '+s.hora+' · libre '+fmtDurMin(s.libreMin)+' · carga '+fmtDurMin(s.carga)+'</button> ';
+    var w=climaDeDia(s.iso,null);
+    var lluvia=(w&&esLluvia(w.code,w.pop))?' · 🌧️ lluvia '+Math.round(w.pop||0)+'%':'';
+    hh+='<button class="sbtn" onclick="aplicarSugerenciaFecha(\''+s.iso+'\',\''+s.hora+'\')">📅 '+fechaEs(s.iso)+' '+s.hora+' · libre '+fmtDurMin(s.libreMin)+' · carga '+fmtDurMin(s.carga)+lluvia+'</button> ';
   });
   el.innerHTML=hh;
 }
@@ -1287,8 +1295,9 @@ function renderSemana(){
     var blq=esDiaBloqueado(iso)||esFeriadoFijo(iso);
     var evsG=eventosGoogleDelDia(iso);
     var esSel=(iso===selDia);
-    hh+='<div style="border:'+(esSel?'2px solid var(--acc)':'1px solid '+(iso===hoyISO()?'var(--acc)':'var(--line)'))+';border-radius:10px;padding:6px;background:'+(esSel?'var(--card)':'var(--card2)')+';min-height:120px;cursor:pointer" onclick="elegirDia(\''+iso+'\')">'
+    hh+='<div style="border:'+(esSel?'2px solid var(--acc)':'1px solid '+(iso===hoyISO()?'var(--acc)':'var(--line)'))+';border-radius:10px;padding:6px;background:'+(esSel?'var(--card)':'var(--card2)')+';min-height:150px;cursor:pointer" onclick="elegirDia(\''+iso+'\')">'
       +'<div style="font-weight:800;font-size:12px;text-align:center">'+nombres[i]+' '+d.getDate()+(esSel?' ✓':'')+'</div>'
+      +'<div style="font-size:11px;text-align:center" class="mut">'+filaClimaDia(iso,null)+'</div>'
       +'<div style="background:var(--input);border-radius:999px;height:6px;margin:5px 0;overflow:hidden"><div style="background:'+(pct>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pct+'%"></div></div>'
       +(blq?'<div class="mut" style="font-size:11px;text-align:center">🚫 '+(esFeriadoFijo(iso)?esc(nombreFeriadoFijo(iso)):'bloqueado')+'</div>':'');
     evsG.slice(0,2).forEach(function(ev){
@@ -1359,7 +1368,7 @@ function renderDia(){
     +'<div style="background:var(--card2);border-radius:999px;height:9px;margin:7px 0;overflow:hidden"><div style="background:'+(pctJ>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pctJ+'%"></div></div>'
     +(libres.length?'<div class="meta">🆓 Huecos libres: '+libres.map(function(l){return pad2(Math.floor(l.ini/60))+':'+pad2(l.ini%60)+'–'+pad2(Math.floor(l.fin/60))+':'+pad2(l.fin%60)}).join(' · ')+'</div>':'<div class="meta">Sin huecos de 1 h o más en la jornada.</div>')
     +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="cerrarDiaYPasarPendientes()">🌙 Cerrar el día: pasar pendientes a mañana</button></div>'
-    +'</div>'+htmlGoogle;
+    +'</div>'+htmlGoogle+detalleHorarioDia(selDia);
   DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){
     html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+(t.hora?' · '+esc(t.hora):'')+(Number(t.estMin)>0?' · ~'+fmtDurMin(t.estMin):'')+'</div></div>'+htmlMoverDia('trabajo',t.id)+badgeEstado(t.estado)+'</div>';
   });
@@ -2244,6 +2253,8 @@ function renderAjustes(){
   var tabVis=document.querySelectorAll('.tab-vis');
   for(var tv=0;tv<tabVis.length;tv++)tabVis[tv].checked=!Array.isArray(DB.tabsOcultas)||DB.tabsOcultas.indexOf(tabVis[tv].getAttribute('data-tab'))<0;
   var teln=$('aj-telefono');if(teln&&document.activeElement!==teln)teln.value=DB.miTelefono||'';
+  var cla=$('aj-clima-lat');if(cla&&document.activeElement!==cla)cla.value=DB.climaLat||MAPA_CENTRO.lat;
+  var clo=$('aj-clima-lon');if(clo&&document.activeElement!==clo)clo.value=DB.climaLon||MAPA_CENTRO.lon;
   var tzn=$('aj-tamano');if(tzn)tzn.value=DB.tamano||'normal';
   var anc=$('aj-ancho');if(anc)anc.value=DB.ancho||'normal';
   var esq=$('aj-esquinas');if(esq)esq.value=DB.esquinas||'normal';
@@ -4258,6 +4269,132 @@ function rutaDelDiaHTML(iso){
   hh+='</div><small class="mut">Ordeno por distancia desde el centro (Mapa). Abrí cada cliente en Maps para la ruta turno a turno.</small></div>';
   return hh;
 }
+/* ---------- Clima (Open-Meteo, sin clave) ---------- */
+function climaEmoji(code){
+  if(code==null)return '🌡️';
+  if(code===0)return '☀️';
+  if(code===1||code===2)return '⛅';
+  if(code===3)return '☁️';
+  if(code===45||code===48)return '🌫️';
+  if(code>=51&&code<=57)return '🌦️';
+  if(code===61||code===63||code===65||code===66||code===67)return '🌧️';
+  if(code===80||code===81||code===82)return '🌧️';
+  if(code>=71&&code<=77||code===85||code===86)return '❄️';
+  if(code>=95)return '⛈️';
+  return '🌡️';
+}
+function climaTexto(code){
+  if(code==null)return '';
+  if(code===0)return 'Despejado';
+  if(code===1||code===2)return 'Parcialmente nublado';
+  if(code===3)return 'Cubierto';
+  if(code===45||code===48)return 'Niebla';
+  if(code>=51&&code<=57)return 'Llovizna';
+  if(code===61)return 'Lluvia leve';
+  if(code===63)return 'Lluvia';
+  if(code===65)return 'Lluvia fuerte';
+  if(code===80||code===81||code===82)return 'Chaparrones';
+  if(code===95||code===96||code===99)return 'Tormenta';
+  if(code>=71&&code<=77)return 'Nieve';
+  return 'Variable';
+}
+function esLluvia(code,pop){
+  if(code==null)return false;
+  if(pop!=null&&Number(pop)>=50)return true;
+  return (code>=51&&code<=67)||(code>=80&&code<=82)||code>=95;
+}
+function claveClima(lat,lon){
+  return (Math.round(Number(lat)*100)/100)+','+(Math.round(Number(lon)*100)/100);
+}
+function pedirClima(lat,lon){
+  var key=claveClima(lat,lon);
+  if(climaCache[key])return Promise.resolve(climaCache[key]);
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=auto&forecast_days=16';
+  return fetch(url).then(function(r){if(!r.ok)throw new Error('clima');return r.json()}).then(function(j){
+    var daily=j&&j.daily;
+    var out={};
+    if(daily&&daily.time){
+      for(var i=0;i<daily.time.length;i++){
+        out[daily.time[i]]={
+          tmax:daily.temperature_2m_max?daily.temperature_2m_max[i]:null,
+          tmin:daily.temperature_2m_min?daily.temperature_2m_min[i]:null,
+          code:daily.weather_code?daily.weather_code[i]:null,
+          pop:daily.precipitation_probability_max?daily.precipitation_probability_max[i]:null
+        };
+      }
+    }
+    climaCache[key]=out;
+    return out;
+  }).catch(function(){return null});
+}
+function ciudadBaseClima(){
+  if(DB&&Number(DB.climaLat)&&Number(DB.climaLon))return {lat:Number(DB.climaLat),lon:Number(DB.climaLon)};
+  return {lat:MAPA_CENTRO.lat,lon:MAPA_CENTRO.lon};
+}
+function guardarCiudadBase(){
+  var la=$('aj-clima-lat').value,lo=$('aj-clima-lon').value;
+  if(Number(la)&&Number(lo)){
+    DB.climaLat=Number(la);DB.climaLon=Number(lo);
+    climaCache={};
+    save();cargarClimaAgenda();
+    toast('🌡️ Ciudad base actualizada');
+  }
+}
+function coordsParaClima(trabajo){
+  var c=trabajo?clientePorTrabajo(trabajo):null;
+  if(c&&Number(c.lat)&&Number(c.lon))return {lat:Number(c.lat),lon:Number(c.lon),fuente:'gps'};
+  var b=ciudadBaseClima();
+  return {lat:b.lat,lon:b.lon,fuente:'base'};
+}
+function climaDeDia(iso,trabajo){
+  var co=coordsParaClima(trabajo);
+  var key=claveClima(co.lat,co.lon);
+  var m=climaCache[key];
+  if(m&&m[iso])return m[iso];
+  return null;
+}
+function filaClimaDia(iso,trabajo){
+  var w=climaDeDia(iso,trabajo);
+  if(!w)return '🌡️ …';
+  var t=(w.tmax!=null&&w.tmin!=null)?(Math.round(w.tmin)+'°/'+Math.round(w.tmax)+'°'):'';
+  var p=(w.pop!=null)?' 💧'+Math.round(w.pop)+'%':'';
+  return climaEmoji(w.code)+' '+t+p;
+}
+function cargarClimaAgenda(){
+  if(climaCargando)return;
+  climaCargando=true;
+  var puntos={};
+  function agregar(lat,lon){if(Number(lat)&&Number(lon))puntos[claveClima(lat,lon)]={lat:Number(lat),lon:Number(lon)}}
+  var baseC=ciudadBaseClima();agregar(baseC.lat,baseC.lon);
+  DB.trabajos.forEach(function(t){
+    if(t.estado==='Terminado'||t.estado==='Cobrado')return;
+    var c=clientePorTrabajo(t);
+    if(c&&Number(c.lat)&&Number(c.lon))agregar(c.lat,c.lon);
+  });
+  var promesas=Object.keys(puntos).map(function(k){return pedirClima(puntos[k].lat,puntos[k].lon).catch(function(){return null})});
+  Promise.all(promesas).then(function(){
+    climaCargando=false;
+    renderSemana();renderDia();renderDiasLibres();renderHoyClima();
+  });
+}
+function renderHoyClima(){
+  var el=$('hoy-clima');if(!el)return;
+  var w=climaDeDia(hoyISO(),null);
+  if(!w){el.innerHTML='🌡️ Clima: tocá <b>Actualizar</b> en Agenda (o esperá unos segundos).';return}
+  var aviso=esLluvia(w.code,w.pop)?' ⚠️ <b>Probable lluvia hoy</b>: planificá los trabajos exteriores con margen.':'';
+  el.innerHTML='🌡️ Hoy en tu zona base: <b>'+climaEmoji(w.code)+' '+climaTexto(w.code)+'</b> · '+Math.round(w.tmin)+'°/'+Math.round(w.tmax)+'°'+(w.pop!=null?' · 💧 '+Math.round(w.pop)+'%':'')+aviso;
+}
+function detalleHorarioDia(iso){
+  var items=itemsDia(iso,'').slice().sort(function(a,b){return a.inicio-b.inicio});
+  if(!items.length)return '';
+  var hh='<div class="card" style="padding:10px 12px;margin-bottom:10px"><h4 style="margin:0 0 6px">🕐 Horario del día</h4>';
+  items.forEach(function(x){
+    var w=climaDeDia(iso,null);
+    var lluvia=(w&&esLluvia(w.code,w.pop))?' <span class="badge b-obra">🌧️ lluvia</span>':'';
+    hh+='<div class="meta" style="margin-bottom:4px"><b>'+(x.conHora?pad2(Math.floor(x.inicio/60))+':'+pad2(x.inicio%60):'—')+'</b> '+(x.tipo==='trabajo'?'⚡':'✓')+' '+esc(x.titulo)+(x.min>0?' · ~'+fmtDurMin(x.min):'')+lluvia+'</div>';
+  });
+  return hh+'</div>';
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
@@ -4301,6 +4438,7 @@ function renderAll(){
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
+  setTimeout(cargarClimaAgenda,1200);
   if(necesitaSetup())setTimeout(mostrarSetup,600);
   setTimeout(function(){var r=guardarRespaldoAutomatico(false);if(r)actualizarBanner()},900);
   window.addEventListener('online',actualizarBanner);

@@ -207,8 +207,24 @@ small.mut{color:var(--mut)}
   <p class="sub">Calendario estilo Google: tocá un día para ver y cargar trabajos y tareas de esa fecha.</p>
   <div class="card">
     <div class="calhead"><button class="sbtn" onclick="cambiarMes(-1)">‹</button><b id="cal-title"></b><button class="sbtn" onclick="cambiarMes(1)">›</button></div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="sbtn" id="btn-vista-mes" onclick="vistaAgenda='mes';renderCal();renderSemana()">📅 Mes</button>
+      <button class="sbtn" id="btn-vista-semana" onclick="vistaAgenda='semana';renderCal();renderSemana()">▦ Semana</button>
+      <button class="sbtn" onclick="irAHoy()">Hoy</button>
+    </div>
     <div class="caldow"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div>
     <div class="calgrid" id="cal-grid"></div>
+    <div id="semana-grid" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="row"><h4 style="margin:0;flex:1">🆓 Días libres y ⚠️ sobrecargados (próximos 14 días)</h4><button class="sbtn" onclick="renderDiasLibres()">⟳</button></div>
+    <div id="dias-libres" class="meta" style="margin-top:8px">—</div>
+    <div class="row" style="margin-top:8px">
+      <div><label class="flabel">Tu jornada (min/día)</label><input id="aj-jornada" type="number" min="60" step="60" value="480" onchange="guardarJornada(this.value)"></div>
+      <button class="btn ghost" onclick="bloquearDiaSeleccionado()">🚫 Bloquear día seleccionado</button>
+    </div>
+    <small class="mut">Los días bloqueados (vacaciones, taller, descanso) no se ofrecen al sugerir fechas. La carga cuenta trabajos + tareas con estimación.</small>
+    <div id="agrupacion-zona" style="margin-top:10px"></div>
   </div>
   <h3 id="dia-titulo">Día seleccionado</h3>
   <div id="dia-lista"></div>
@@ -250,7 +266,8 @@ small.mut{color:var(--mut)}
     <div class="row"><input id="n-fecha" type="date"><input id="n-hora" type="time"></div>
     <input id="n-direccion" placeholder="📍 Dirección de la obra (calle y número)">
     <div class="row"><select id="n-proyecto" style="margin-bottom:9px"><option value="">Sin proyecto</option></select><select id="n-estado" style="margin-bottom:9px"><option>Nuevo</option><option>Presupuestado</option><option>Aprobado</option><option>En obra</option><option>Terminado</option><option>Cobrado</option></select></div>
-    <div class="row"><input id="n-estmin" type="number" min="0" placeholder="Estimación (min)"><input id="n-tiempo" type="number" min="0" placeholder="Horas registradas (min)"></div>
+    <div class="row"><input id="n-estmin" type="number" min="0" placeholder="Estimación (min)" oninput="renderSugerenciasFecha()"><input id="n-tiempo" type="number" min="0" placeholder="Horas registradas (min)"></div>
+    <div id="n-sugerencias" style="margin-bottom:10px"></div>
     <div class="row"><select id="n-urgencia" style="margin-bottom:9px"><option value="">Urgencia: sin definir</option><option value="baja">Urgencia baja</option><option value="media">Urgencia media</option><option value="alta">Urgencia alta</option></select><input id="n-estimado" type="number" min="0" placeholder="Presupuesto estimado $"></div>
     <label class="flabel">Plantilla de obra (opcional: suma su checklist al guardar)</label>
     <div class="row"><select id="plantilla-select" style="margin-bottom:9px"></select><button class="btn ghost" onclick="aplicarPlantillaTrabajo()">Aplicar plantilla</button></div>
@@ -593,7 +610,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.16</b> · 🗺️ Mapa GPS + 📤 Export a Obsidian (ida y vuelta con tu vault).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.17</b> · Agenda inteligente: carga real, días libres, sugerencia de fecha, Semana, agrupar por zona.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -1068,9 +1085,140 @@ function toggleRecordatorio(id){
   save();renderAll();
 }
 /* ---------- Calendario ---------- */
+/* ---------- Agenda inteligente (v1.17): carga, huecos, sugerencias ---------- */
+var vistaAgenda='mes',semanaRef=null;
+function jornadaMin(){return Number(DB.jornadaMin)||480}
+function guardarJornada(v){
+  DB.jornadaMin=Math.max(60,parseInt(v,10)||480);
+  save();renderCal();renderDia();renderDiasLibres();
+  toast('Jornada laboral: '+fmtDurMin(DB.jornadaMin)+'/día');
+}
+function esDiaBloqueado(iso){
+  var bl=Array.isArray(DB.diasBloqueados)?DB.diasBloqueados:[];
+  return bl.indexOf(iso)>-1;
+}
+function bloquearDiaSeleccionado(){
+  if(!Array.isArray(DB.diasBloqueados))DB.diasBloqueados=[];
+  if(esDiaBloqueado(selDia)){toast('Ese día ya está bloqueado');return}
+  DB.diasBloqueados.push(selDia);
+  save();renderCal();renderDia();renderDiasLibres();
+  toast('🚫 Día bloqueado: '+fechaEs(selDia)+' (no se ofrece en sugerencias)');
+}
+function desbloquearDia(iso){
+  DB.diasBloqueados=(DB.diasBloqueados||[]).filter(function(d){return d!==iso});
+  save();renderCal();renderDia();renderDiasLibres();
+}
+function itemsDia(iso,sinTrabajoId){
+  var out=[];
+  DB.trabajos.forEach(function(t){
+    if(t.fecha===iso&&t.estado!=='Terminado'&&t.estado!=='Cobrado'&&t.id!==sinTrabajoId)
+      out.push({tipo:'trabajo',id:t.id,inicio:minutosDe(t.hora||''),min:Number(t.estMin)||0,titulo:t.titulo+' — '+t.cliente,conHora:!!t.hora});
+  });
+  DB.tareas.forEach(function(t){
+    if(t.fecha===iso&&!t.hecha)
+      out.push({tipo:'tarea',id:t.id,inicio:minutosDe(t.hora||''),min:Number(t.estMin)||0,titulo:t.texto,conHora:!!t.hora});
+  });
+  return out;
+}
+function cargaDiaMin(iso,sinTrabajoId){
+  var s=0;
+  itemsDia(iso,sinTrabajoId).forEach(function(x){s+=x.min});
+  return s;
+}
+function huecosDia(iso,minLibre,sinTrabajoId){
+  var jornada=jornadaMin();
+  var items=itemsDia(iso,sinTrabajoId).filter(function(x){return x.conHora&&x.min>0}).sort(function(a,b){return a.inicio-b.inicio});
+  var bloques=[];
+  items.forEach(function(x){
+    bloques.push({ini:x.inicio,fin:x.inicio+x.min});
+  });
+  var gcal=(window.gcalCache||[]);
+  gcal.forEach(function(ev){
+    var d=new Date(Number(ev.start));
+    if(isoOf(d)===iso&&!ev.allDay){
+      var ini2=d.getHours()*60+d.getMinutes();
+      var fin2=ini2+60;
+      try{var e2=new Date(Number(ev.end));fin2=e2.getHours()*60+e2.getMinutes()}catch(err){}
+      bloques.push({ini:ini2,fin:fin2});
+    }
+  });
+  bloques.sort(function(a,b){return a.ini-b.ini});
+  var libres=[];
+  var cur=8*60,finJornada=8*60+jornada;
+  bloques.forEach(function(b){
+    if(b.ini>cur&&b.ini<=finJornada)libres.push({ini:cur,fin:Math.min(b.ini,finJornada)});
+    cur=Math.max(cur,b.fin);
+  });
+  if(cur<finJornada)libres.push({ini:cur,fin:finJornada});
+  libres=libres.filter(function(l){return l.fin-l.ini>=Math.max(30,minLibre||0)});
+  return libres;
+}
+function sugerirFechaParaDuracion(minutos,sinTrabajoId){
+  var dur=Math.max(30,Number(minutos)||60);
+  var res=[];
+  for(var i=0;i<21&&res.length<4;i++){
+    var iso=isoMasDias(hoyISO(),i);
+    if(esDiaBloqueado(iso))continue;
+    var libres=huecosDia(iso,dur,sinTrabajoId);
+    if(!libres.length)continue;
+    var c0=cargaDiaMin(iso,sinTrabajoId);
+    res.push({iso:iso,hora:pad2(Math.floor(libres[0].ini/60))+':'+pad2(libres[0].ini%60),libreMin:libres[0].fin-libres[0].ini,carga:c0});
+  }
+  return res;
+}
+function renderSugerenciasFecha(){
+  var el=$('n-sugerencias');if(!el)return;
+  var dur=parseInt(($('n-estmin')||{}).value,10)||0;
+  if(!dur){el.innerHTML='';return}
+  var sug=sugerirFechaParaDuracion(dur,trabajoEditId||'');
+  if(!sug.length){el.innerHTML='<div class="meta">🔍 Con '+fmtDurMin(dur)+' no entra en los próximos 21 días (revisá bloqueos o bajá la estimación).</div>';return}
+  var hh='<div class="meta" style="margin-bottom:6px">💡 <b>Te sugiero</b> (según duración '+fmtDurMin(dur)+'):</div>';
+  sug.forEach(function(s){
+    hh+='<button class="sbtn" onclick="aplicarSugerenciaFecha(\''+s.iso+'\',\''+s.hora+'\')">📅 '+fechaEs(s.iso)+' '+s.hora+' · libre '+fmtDurMin(s.libreMin)+' · carga '+fmtDurMin(s.carga)+'</button> ';
+  });
+  el.innerHTML=hh;
+}
+function aplicarSugerenciaFecha(iso,hora){
+  if($('n-fecha'))$('n-fecha').value=iso;
+  if($('n-hora'))$('n-hora').value=hora;
+  toast('📅 Fecha sugerida aplicada: '+fechaEs(iso)+' '+hora);
+  selDia=iso;renderCal();renderDia();
+}
+function irAHoy(){
+  selDia=hoyISO();
+  var n=new Date();calCursor=new Date(n.getFullYear(),n.getMonth(),1);
+  if(semanaRef)semanaRef=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  renderCal();renderDia();renderSemana();
+}
+function renderDiasLibres(){
+  var el=$('dias-libres');if(!el)return;
+  var libres=[],cargados=[],bloq=[];
+  for(var i=0;i<14;i++){
+    var iso=isoMasDias(hoyISO(),i);
+    if(esDiaBloqueado(iso)){bloq.push(iso);continue}
+    var c=cargaDiaMin(iso,'');
+    var items=itemsDia(iso,'');
+    if(c===0&&items.length===0)libres.push(iso);
+    else if(c>=jornadaMin())cargados.push(iso);
+  }
+  function fila(iso){
+    var c=cargaDiaMin(iso,'');
+    return '<button class="sbtn" onclick="elegirDia(\''+iso+'\');document.getElementById(\'dia-titulo\').scrollIntoView({behavior:\'smooth\'})">'+fechaEs(iso)+(c>0?' · '+fmtDurMin(c):'')+'</button> ';
+  }
+  var hh='';
+  hh+='<b>🆓 Libres:</b> '+(libres.length?libres.map(fila).join(''):'ninguno en 14 días')+'<br>';
+  hh+='<b>⚠️ Sobrecargados:</b> '+(cargados.length?cargados.map(fila).join(''):'ninguno 🎉')+'<br>';
+  if(bloq.length)hh+='<b>🚫 Bloqueados:</b> '+bloq.map(function(iso){return fechaEs(iso)+' <button class="sbtn" onclick="desbloquearDia(\''+iso+'\')">quitar</button>'}).join(' · ');
+  el.innerHTML=hh;
+}
 function renderCal(){
   var y=calCursor.getFullYear(),m=calCursor.getMonth();
   $('cal-title').textContent=MESES[m]+' '+y;
+  var bm=$('btn-vista-mes'),bs=$('btn-vista-semana'),cg=$('cal-grid'),sg=$('semana-grid');
+  if(bm)bm.className='sbtn'+(vistaAgenda==='mes'?' on':'');
+  if(bs)bs.className='sbtn'+(vistaAgenda==='semana'?' on':'');
+  if(cg)cg.style.display=vistaAgenda==='semana'?'none':'';
+  if(sg)sg.style.display=vistaAgenda==='semana'?'':'none';
   var primero=new Date(y,m,1),dias=new Date(y,m+1,0).getDate();
   var off=(primero.getDay()+6)%7,cells='';
   for(var i=0;i<off;i++)cells+='<div class="cell blank"></div>';
@@ -1079,20 +1227,99 @@ function renderCal(){
     var dots='';
     if(DB.trabajos.some(function(t){return t.fecha===iso}))dots+='🔵';
     if(DB.tareas.some(function(t){return t.fecha===iso&&!t.hecha}))dots+='🟢';
-    cells+='<button class="cell '+(iso===hoyISO()?'today ':'')+(iso===selDia?'sel':'')+'" onclick="elegirDia(\''+iso+'\')">'+d+(dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
+    var carga=cargaDiaMin(iso,'');
+    var clase='cell '+(iso===hoyISO()?'today ':'')+(iso===selDia?'sel':'');
+    if(esDiaBloqueado(iso))clase+=' bloq';
+    else if(carga>=jornadaMin())clase+=' sobre';
+    else if(carga===0)clase+=' libre';
+    cells+='<button class="'+clase+'" onclick="elegirDia(\''+iso+'\')">'+d+(dots?'<span class="dots">'+dots+'</span>':'')+'</button>';
   }
   $('cal-grid').innerHTML=cells;
 }
-function cambiarMes(n){calCursor.setMonth(calCursor.getMonth()+n);renderCal()}
+function cambiarMes(n){
+  if(vistaAgenda==='semana'){
+    if(!semanaRef)semanaRef=selDia?new Date(parseInt(selDia.split('-')[0],10),parseInt(selDia.split('-')[1],10)-1,parseInt(selDia.split('-')[2],10)):new Date();
+    semanaRef.setDate(semanaRef.getDate()+7*n);
+    var isoS=isoOf(semanaRef);
+    calCursor=new Date(semanaRef.getFullYear(),semanaRef.getMonth(),1);
+    renderCal();renderSemana();
+    return;
+  }
+  calCursor.setMonth(calCursor.getMonth()+n);renderCal()
+}
+function renderSemana(){
+  var el=$('semana-grid');if(!el)return;
+  var base=semanaRef||new Date();
+  var dow=(base.getDay()+6)%7;
+  var lunes=new Date(base.getFullYear(),base.getMonth(),base.getDate()-dow);
+  var hh='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  var nombres=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  for(var i=0;i<7;i++){
+    var d=new Date(lunes.getFullYear(),lunes.getMonth(),lunes.getDate()+i);
+    var iso=isoOf(d);
+    var carga=cargaDiaMin(iso,'');
+    var pct=Math.min(100,Math.round(carga*100/Math.max(1,jornadaMin())));
+    var items=itemsDia(iso,'').sort(function(a,b){return a.inicio-b.inicio});
+    var blq=esDiaBloqueado(iso);
+    hh+='<div style="border:1px solid '+(iso===hoyISO()?'var(--acc)':'var(--line)')+';border-radius:10px;padding:6px;background:'+(iso===selDia?'var(--card)':'var(--card2)')+';min-height:120px;cursor:pointer" onclick="elegirDia(\''+iso+'\')">'
+      +'<div style="font-weight:800;font-size:12px;text-align:center">'+nombres[i]+' '+d.getDate()+'</div>'
+      +'<div style="background:var(--input);border-radius:999px;height:6px;margin:5px 0;overflow:hidden"><div style="background:'+(pct>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pct+'%"></div></div>'
+      +(blq?'<div class="mut" style="font-size:11px;text-align:center">🚫 bloqueado</div>':'');
+    items.slice(0,5).forEach(function(x){
+      hh+='<div style="font-size:11px;line-height:1.35;margin-bottom:3px">'+(x.tipo==='trabajo'?'⚡':'✓')+' '+(x.conHora?pad2(Math.floor(x.inicio/60))+':'+pad2(x.inicio%60)+' ':'')+esc(x.titulo.slice(0,28))+'</div>';
+    });
+    if(items.length>5)hh+='<div class="mut" style="font-size:11px">+'+(items.length-5)+' más</div>';
+    hh+='</div>';
+  }
+  el.innerHTML=hh+'</div><small class="mut" style="display:block;margin-top:6px">Tocá un día para verlo en detalle abajo. Barra = carga vs tu jornada ('+fmtDurMin(jornadaMin())+').</small>';
+}
 function elegirDia(iso){selDia=iso;renderCal();renderDia()}
+function moverDiaTrabajo(id,delta){
+  DB.trabajos.forEach(function(t){
+    if(t.id===id&&t.fecha){
+      t.fecha=isoMasDias(t.fecha,delta);
+      if(t.remindAt)t.remindAt=msDesdeISO(t.fecha,t.hora||'09:00');
+    }
+  });
+  save();renderAll();
+  toast('📅 Trabajo movido a '+fechaEs(selDia));
+}
+function moverDiaTarea(id,delta){
+  DB.tareas.forEach(function(t){
+    if(t.id===id&&t.fecha){
+      t.fecha=isoMasDias(t.fecha,delta);
+      if(t.remindAt)t.remindAt=msDesdeISO(t.fecha,t.hora||'09:00');
+      t.updatedAt=Date.now();
+    }
+  });
+  save();renderAll();
+}
+function htmlMoverDia(tipo,id){
+  return '<button class="sbtn" title="Día anterior" onclick="moverDia'+(tipo==='trabajo'?'Trabajo':'Tarea')+'(\''+id+'\',-1)">◀</button><button class="sbtn" title="Día siguiente" onclick="moverDia'+(tipo==='trabajo'?'Trabajo':'Tarea')+'(\''+id+'\',1)">▶</button>';
+}
 function renderDia(){
   var p=selDia.split('-'),dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));
   $('dia-titulo').textContent=DIAS[dt.getDay()]+' '+p[2]+' de '+MESES[dt.getMonth()];
-  var estDia=0;DB.tareas.forEach(function(t){if(t.fecha===selDia&&!t.hecha)estDia+=Number(t.estMin)||0});
-  var html=(estDia>0?'<div class="meta" style="margin-bottom:10px">⌛ Estimado del día: <b>'+fmtDurMin(estDia)+'</b>'+(estDia>480?' ⚠️ Más de 8 h — día sobrecargado':'')+'</div>':'');
-  DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+'</div></div>'+badgeEstado(t.estado)+'</div>'});
-  DB.tareas.filter(function(t){return t.fecha===selDia}).forEach(function(t){html+=tareaHTML(t)});
-  $('dia-lista').innerHTML=html||'<div class="empty">Nada cargado este día.</div>';
+  var estDia=cargaDiaMin(selDia,'');
+  var jornada=jornadaMin();
+  var pctJ=Math.min(100,Math.round(estDia*100/Math.max(1,jornada)));
+  var libres=huecosDia(selDia,60,'');
+  var bloqTag=esDiaBloqueado(selDia)?' <span class="badge b-rech">🚫 bloqueado</span>':'';
+  var html='<div class="card" style="padding:10px 12px;margin-bottom:10px"><div class="meta">⌛ Carga del día: <b>'+fmtDurMin(estDia)+'</b> de '+fmtDurMin(jornada)+' ('+pctJ+'%)'+(estDia>=jornada?' ⚠️ Día sobrecargado':'')+bloqTag+'</div>'
+    +'<div style="background:var(--card2);border-radius:999px;height:9px;margin:7px 0;overflow:hidden"><div style="background:'+(pctJ>=100?'var(--red)':'var(--acc)')+';height:100%;width:'+pctJ+'%"></div></div>'
+    +(libres.length?'<div class="meta">🆓 Huecos libres: '+libres.map(function(l){return pad2(Math.floor(l.ini/60))+':'+pad2(l.ini%60)+'–'+pad2(Math.floor(l.fin/60))+':'+pad2(l.fin%60)}).join(' · ')+'</div>':'<div class="meta">Sin huecos de 1 h o más en la jornada.</div>')
+    +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="cerrarDiaYPasarPendientes()">🌙 Cerrar el día: pasar pendientes a mañana</button></div>'
+    +'</div>';
+  DB.trabajos.filter(function(t){return t.fecha===selDia}).forEach(function(t){
+    html+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente)+' · '+esc(t.estado)+(t.hora?' · '+esc(t.hora):'')+(Number(t.estMin)>0?' · ~'+fmtDurMin(t.estMin):'')+'</div></div>'+htmlMoverDia('trabajo',t.id)+badgeEstado(t.estado)+'</div>';
+  });
+  DB.tareas.filter(function(t){return t.fecha===selDia}).forEach(function(t){
+    var base=tareaHTML(t);
+    base=base.replace('</div><button class="sbtn" title="Subir orden"',htmlMoverDia('tarea',t.id)+'<button class="sbtn" title="Subir orden"');
+    html+=base;
+  });
+  html+=rutaDelDiaHTML(selDia);
+  $('dia-lista').innerHTML=html;
   if(!tareaEditId){$('a-titulo').value='';$('a-cliente').value='';$('a-tel').value='';$('a-tarea').value='';$('a-proyecto').value='';$('a-hora').value='';$('a-est').value='';$('a-estado').value='';$('a-rec-cada').value='1';$('a-rec-unidad').value='';$('a-rec-desde').value='vencimiento';$('a-rec-dias').value='';$('a-rec-veces').value=''}
 }
 /* ---------- Trabajos ---------- */
@@ -3904,13 +4131,90 @@ function saltarSetup(){
   save();
   cerrarSetup();
 }
+/* ---------- Agrupar por zona/proyecto + cierre del día (v1.17) ---------- */
+function sugerirAgrupacion(){
+  var grupos={};
+  DB.trabajos.forEach(function(t){
+    if(t.estado==='Terminado'||t.estado==='Cobrado'||!t.fecha)return;
+    var c=clientePorTrabajo(t);
+    var zona=(c&&c.zona)|| (t.direccion?'misma dirección':'');
+    var clave=t.proyecto||zona||'';
+    if(!clave)return;
+    if(!grupos[clave])grupos[clave]={nombres:[],dias:{},total:0};
+    if(grupos[clave].nombres.indexOf(t.titulo)<0)grupos[clave].nombres.push(t.titulo);
+    grupos[clave].dias[t.fecha]=(grupos[clave].dias[t.fecha]||0)+1;
+    grupos[clave].total++;
+  });
+  var out=[];
+  for(var k in grupos){
+    var g=grupos[k];
+    if(g.total<2)continue;
+    var dias=Object.keys(g.dias);
+    out.push({clave:k,total:g.total,dias:dias.length,nombres:g.nombres.slice(0,3)});
+  }
+  out.sort(function(a,b){return b.total-a.total});
+  return out;
+}
+function renderAgrupacion(){
+  var el=$('agrupacion-zona');if(!el)return;
+  var sug=sugerirAgrupacion();
+  if(!sug.length){el.innerHTML='<div class="meta">Sin grupos para sugerir todavía: cargá trabajos del mismo proyecto o clientes de la misma zona en días distintos y te propongo juntarlos.</div>';return}
+  var hh='';
+  sug.forEach(function(s){
+    hh+='<div style="margin-bottom:6px">📍 <b>'+esc(s.clave)+'</b>: '+s.total+' trabajos en '+s.dias+' día(s) — '+esc(s.nombres.join(', '))+'</div>';
+  });
+  el.innerHTML=hh+'<small class="mut">Juntarlos el mismo día te ahorra viajes. Aplicá el criterio desde la ficha del trabajo (◀▶ en Agenda).</small>';
+}
+function cerrarDiaYPasarPendientes(){
+  var manana=isoMasDias(selDia,1);
+  var nT=0,nTa=0;
+  DB.trabajos.forEach(function(t){
+    if(t.fecha===selDia&&t.estado!=='Terminado'&&t.estado!=='Cobrado'){t.fecha=manana;nT++}
+  });
+  DB.tareas.forEach(function(t){
+    if(t.fecha===selDia&&!t.hecha){
+      t.fecha=manana;
+      t.updatedAt=Date.now();
+      if(t.remindAt)t.remindAt=msDesdeISO(manana,t.hora||'09:00');
+      nTa++;
+    }
+  });
+  save();renderAll();
+  toast('🌙 Día cerrado: '+nT+' trabajo(s) y '+nTa+' tarea(s) pasados a '+fechaEs(manana));
+}
+function rutaDelDiaHTML(iso){
+  var items=itemsDia(iso,'').filter(function(x){return x.tipo==='trabajo'});
+  if(items.length<2)return '';
+  var lista=items.map(function(x){
+    var t=null;DB.trabajos.forEach(function(tt){if(tt.id===x.id)t=tt});
+    return t;
+  }).filter(Boolean);
+  var conGps=[];
+  var sinGps=[];
+  lista.forEach(function(t){
+    var c=clientePorTrabajo(t);
+    if(c&&Number(c.lat)&&Number(c.lon))conGps.push({t:t,c:c});
+    else sinGps.push(t);
+  });
+  if(conGps.length<2)return '';
+  conGps.sort(function(a,b){
+    var da=distKm(MAPA_CENTRO.lat,MAPA_CENTRO.lon,Number(a.c.lat),Number(a.c.lon));
+    var db=distKm(MAPA_CENTRO.lat,MAPA_CENTRO.lon,Number(b.c.lat),Number(b.c.lon));
+    return da-db;
+  });
+  var hh='<div class="card"><h4 style="margin:0 0 6px">🧭 Ruta sugerida del día (por cercanía)</h4><div class="meta">';
+  conGps.forEach(function(x,i){hh+=(i+1)+'. '+esc(x.t.cliente||x.t.titulo)+' — '+esc(x.c.direccion||x.c.zona||'')+'<br>'});
+  if(sinGps.length)hh+='<span class="mut">Sin GPS: '+sinGps.map(function(t){return esc(t.cliente||t.titulo)}).join(', ')+'</span>';
+  hh+='</div><small class="mut">Ordeno por distancia desde el centro (Mapa). Abrí cada cliente en Maps para la ruta turno a turno.</small></div>';
+  return hh;
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
   actualizarBanner();
   derivarClientesAutomaticos();
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
-  renderTrabajos();renderClientes();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();if(typeof renderMapa==='function')renderMapa();
+  renderTrabajos();renderClientes();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();renderDiasLibres();renderAgrupacion();updateCronos();if(typeof renderMapa==='function')renderMapa();
 }
 (function init(){
   load();
@@ -3926,6 +4230,8 @@ function renderAll(){
   if(!Array.isArray(DB.plantillas))DB.plantillas=plantillasDefault();
   if(!DB.googleClientId)DB.googleClientId='';
   if(!DB.googleTaskListId)DB.googleTaskListId='';
+  if(!Array.isArray(DB.diasBloqueados))DB.diasBloqueados=[];
+  if(!DB.jornadaMin)DB.jornadaMin=480;
   if(!Array.isArray(DB.googleListsCache))DB.googleListsCache=[];
   if(!DB.insCada)DB.insCada=15;
   if(!DB.insVeces)DB.insVeces=4;

@@ -212,7 +212,7 @@ small.mut{color:var(--mut)}
       <button class="sbtn" id="btn-vista-semana" onclick="vistaAgenda='semana';renderCal();renderSemana()">▦ Semana</button>
       <button class="sbtn" onclick="irAHoy()">Hoy</button>
     </div>
-    <div class="caldow"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div>
+    <div class="caldow" id="cal-dow"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div>
     <div class="calgrid" id="cal-grid"></div>
     <div id="semana-grid" style="display:none"></div>
   </div>
@@ -610,7 +610,7 @@ small.mut{color:var(--mut)}
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.18</b> · Google visible en Agenda (incluye feriados recurrentes) + selección en Semana.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.19</b> · Vista Semana limpia (sin fila duplicada de días).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -1238,6 +1238,8 @@ function renderCal(){
   if(bs)bs.className='sbtn'+(vistaAgenda==='semana'?' on':'');
   if(cg)cg.style.display=vistaAgenda==='semana'?'none':'';
   if(sg)sg.style.display=vistaAgenda==='semana'?'':'none';
+  var dowEl=$('cal-dow');
+  if(dowEl)dowEl.style.display=vistaAgenda==='semana'?'none':'';
   var primero=new Date(y,m,1),dias=new Date(y,m+1,0).getDate();
   var off=(primero.getDay()+6)%7,cells='';
   for(var i=0;i<off;i++)cells+='<div class="cell blank"></div>';

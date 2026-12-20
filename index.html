@@ -132,6 +132,8 @@ small.mut{color:var(--mut)}
 <header>
   <div class="hwrap">
     <h1 id="app-titulo">⚡ Darío Electricista</h1>
+    <!-- CONFIG_PUBLICA: se inyecta solo en la copia de GitHub Pages -->
+    <script>window.__CONFIG_NEGOCIO__={wa:"5492215548946",sheet:"1mqVAJvOI4xMSHRAqKqnnQYFwrSyh6lUEtNM0jo5JkY8",nombre:"Darío Electricista"}<\/script>
     <p id="fecha-hoy"></p>
     <div id="banner-aviso"></div>
     <input id="busqueda-global" placeholder="🔍 Buscar cliente, trabajo, tarea, nota, material…" style="margin-bottom:6px" oninput="renderBusqueda(this.value)">
@@ -391,8 +393,8 @@ small.mut{color:var(--mut)}
   </details>
   <div class="stat" style="margin-bottom:12px"><b id="mat-total">$0</b><span>Total estimado por comprar</span></div>
   <div id="materiales-lista"></div>
-  <h3>📋 Catálogo de precios <small class="mut" id="cat-ref-fecha">(planilla 14/12/2026, de fábrica)</small></h3>
-  <p class="sub">Tus materiales de la planilla que actualiza Gemini. El <b>precio unitario</b> es por metro o por unidad según la presentación; el <b>precio de referencia</b> es el de la presentación completa (ej.: rollo de 100 m). La app se actualiza sola desde la planilla cada 3 días al abrirla, o cuando tocás el botón:</p>
+  <h3>📋 Catálogo de precios <small class="mut" id="cat-ref-fecha">(catálogo referencial incluido, dic. 2026)</small></h3>
+  <p class="sub">Precios referenciales de Argentina incluidos en la app (editables). El <b>precio unitario</b> es por metro o por unidad según la presentación; el <b>precio de referencia</b> es el de la presentación completa (ej.: rollo de 100 m). Si conectás tu propia planilla pública en Ajustes, se actualiza sola cada 3 días al abrir la app:</p>
   <div class="row" style="margin-bottom:6px"><button class="btn ghost" onclick="sincronizarPreciosPlanilla(false)">⟳ Actualizar precios desde mi planilla</button></div>
   <div id="sync-precios-estado" class="meta" style="margin-bottom:10px"></div>
   <input class="search" id="cat-buscar" placeholder="Buscar material, categoría o uso…" oninput="renderCatalogo()">
@@ -507,7 +509,10 @@ small.mut{color:var(--mut)}
     <label class="flabel">Precio de tu hora ($)</label>
     <input id="aj-tarifa" type="number" min="0" onchange="guardarTarifaAjustes(this.value)">
     <label class="flabel">Tu WhatsApp de trabajo (destino de los pedidos de clientes)</label>
-    <input id="aj-telefono" placeholder="Ej.: 221 554-8946" onchange="guardarTelefonoNegocio(this.value)">
+    <input id="aj-telefono" placeholder="Ej.: 221 555-1234" onchange="guardarTelefonoNegocio(this.value)">
+    <label class="flabel">Planilla de precios (Google Sheets pública — opcional, si no queda el catálogo incluido)</label>
+    <input id="aj-planilla" placeholder="ID de la planilla (el de la URL) o link completa" onchange="guardarPlanillaPrecios(this.value)">
+    <small class="mut">Si pegás tu planilla pública con lector, el catálogo se actualiza solo desde ahí cada 3 días.</small>
     <small class="mut">La página para clientes apunta a este número. <button class="sbtn" onclick="copiarLinkClientes()">Copiar link para clientes</button> <span style="word-break:break-all">https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1</span></small>
     <small class="mut">Se usa para convertir las horas del cronómetro en mano de obra en los presupuestos.</small>
   </div>
@@ -672,6 +677,24 @@ small.mut{color:var(--mut)}
 
 </main>
 
+<div class="modal" id="modal-setup">
+  <div class="box">
+    <h3 style="margin-top:0">👋 ¡Bienvenido/a! Configurá tu negocio (1 minuto)</h3>
+    <p class="sub">Esto queda guardado solo en tu teléfono. Podés cambiarlo cuando quieras en <b>⚙️ Ajustes → Tu negocio</b>.</p>
+    <label class="flabel">Nombre de tu negocio / tu nombre</label>
+    <input id="su-negocio" placeholder="Ej.: Juan Pérez Electricista">
+    <label class="flabel">Tu WhatsApp de trabajo</label>
+    <input id="su-tel" placeholder="Ej.: 221 555-1234">
+    <label class="flabel">Tu ciudad / zona</label>
+    <input id="su-ciudad" placeholder="Ej.: La Plata y zona">
+    <label class="flabel">Precio de tu hora ($) — opcional</label>
+    <input id="su-tarifa" type="number" min="0" placeholder="Ej.: 12000">
+    <div class="row">
+      <button class="btn" onclick="guardarSetup()">Guardar y empezar</button>
+      <button class="btn ghost" onclick="saltarSetup()">Ahora no</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="modal">
   <div class="box">
     <h3 id="modal-titulo" style="margin-top:0">Texto</h3>
@@ -1907,9 +1930,16 @@ function addTareaAGCal(id){
   addEventoGCal(t.texto,t.proyecto?('Proyecto: '+t.proyecto):'',t.fecha||hoyISO(),t.hora||'09:00',t.estMin||30);
 }
 /* ---------- Ajustes (v1.2) ---------- */
-function nombreNegocio(){return (DB&&DB.negocio)||'Darío Electricista'}
+function nombreNegocio(){return (DB&&DB.negocio)||'Tu negocio eléctrico'}
 function guardarNegocio(v){DB.negocio=(v||'').trim()||'Darío Electricista';save();var h=$('app-titulo');if(h)h.textContent='⚡ '+DB.negocio;toast('Nombre guardado ✓')}
 function guardarTelefonoNegocio(v){DB.miTelefono=(v||'').trim();save();toast('Tu WhatsApp quedó en '+DB.miTelefono+' (la página de clientes se actualiza al publicar)')}
+function guardarPlanillaPrecios(v){
+  var s=String(v||'').trim();
+  var m=s.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+  DB.planillaPreciosId=m?m[1]:s;
+  save();toast(DB.planillaPreciosId?'Planilla de precios vinculada ✓':'Planilla desvinculada');
+  sincronizarPreciosPlanilla(false);
+}
 function guardarTarifaAjustes(v){guardarTarifa(v);var p=$('p-tarifa');if(p)p.value=DB.tarifaHora||''}
 function guardarFoco(){DB.focoMin=parseInt($('aj-foco').value,10)||25;DB.descansoMin=parseInt($('aj-descanso').value,10)||5;save();actualizarLabelsFoco();toast('Foco: '+DB.focoMin+' min · Descanso: '+DB.descansoMin+' min')}
 function actualizarLabelsFoco(){
@@ -1936,7 +1966,7 @@ function renderAjustes(){
   var acC=$('aj-acento-custom');if(acC&&DB.acento)acC.value=DB.acento;
   var tabVis=document.querySelectorAll('.tab-vis');
   for(var tv=0;tv<tabVis.length;tv++)tabVis[tv].checked=!Array.isArray(DB.tabsOcultas)||DB.tabsOcultas.indexOf(tabVis[tv].getAttribute('data-tab'))<0;
-  var teln=$('aj-telefono');if(teln&&document.activeElement!==teln)teln.value=DB.miTelefono||'2215548946';
+  var teln=$('aj-telefono');if(teln&&document.activeElement!==teln)teln.value=DB.miTelefono||'';
   var tzn=$('aj-tamano');if(tzn)tzn.value=DB.tamano||'normal';
   var anc=$('aj-ancho');if(anc)anc.value=DB.ancho||'normal';
   var esq=$('aj-esquinas');if(esq)esq.value=DB.esquinas||'normal';
@@ -2496,8 +2526,11 @@ function cancelarEdicionTarea(){
   $('tarea-cancelar-btn').style.display='none';
   renderDia();
 }
-/* ---------- Sync de precios desde la planilla (Gemini la actualiza) ---------- */
-var SHEET_ID_SYNC='1mqVAJvOI4xMSHRAqKqnnQYFwrSyh6lUEtNM0jo5JkY8';
+/* ---------- Sync de precios desde planilla (la del usuario; la incluida es referencial) ---------- */
+var SHEET_ID_SYNC=(window.__CONFIG_NEGOCIO__&&window.__CONFIG_NEGOCIO__.sheet)||''; /* planilla pública inyectada o DB.planillaPreciosId */
+function sheetIdSync(){
+  return (DB&&DB.planillaPreciosId)||SHEET_ID_SYNC||'';
+}
 function parseCSV(txt){
   var rows=[],row=[],field='',enQ=false;
   txt=String(txt||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
@@ -2577,10 +2610,16 @@ function sincronizarPreciosPlanilla(automatica){
     mostrar('✅ <b>Precios actualizados</b> desde tu planilla: '+items.length+' materiales. Quedan guardados en la app aunque no haya internet.');
     if(!automatica)toast('✅ Precios actualizados desde tu planilla');
   }
+  var sidSync=sheetIdSync();
+  if(!sidSync){
+    mostrar('ℹ️ Todavía no conectaste tu planilla de precios. Pegá su ID en <b>Ajustes → Tu negocio → Planilla de precios</b> (debe estar pública con lector) y tocá de nuevo. Mientras tanto, el catálogo incluido sigue funcionando.');
+    if(!automatica)toast('ℹ️ Conectá tu planilla en Ajustes para sincronizar precios');
+    return;
+  }
   mostrar('⟳ Trayendo precios de tu planilla de Google Sheets…');
   var urls=[
-    'https://docs.google.com/spreadsheets/d/'+SHEET_ID_SYNC+'/export?format=csv',
-    'https://docs.google.com/spreadsheets/d/'+SHEET_ID_SYNC+'/gviz/tq?tqx=out:csv'
+    'https://docs.google.com/spreadsheets/d/'+sidSync+'/export?format=csv',
+    'https://docs.google.com/spreadsheets/d/'+sidSync+'/gviz/tq?tqx=out:csv'
   ];
   var intento=0;
   function probar(){
@@ -2642,8 +2681,16 @@ function guardarAncho(v){DB.ancho=v;save();aplicarPersonalizacion();toast('Ancho
 function guardarEsquinas(v){DB.esquinas=v;save();aplicarPersonalizacion();toast('Esquinas actualizadas')}
 function guardarPantallaInicial(v){DB.pantallaInicial=v;save();toast('Al abrir la app vas a ver primero: '+v)}
 /* ---------- Página para clientes: pedido -> WhatsApp de Darío ---------- */
-var WA_NEGOCIO='5492215548946';
+/* Config del negocio: se carga desde DB (setup) o desde la config inyectada en la copia pública. */
+var WA_NEGOCIO=(window.__CONFIG_NEGOCIO__&&window.__CONFIG_NEGOCIO__.wa)||'';
 var LINK_CLIENTES='https://mutafiaforneto1.github.io/dario-electricista-app/?cliente=1';
+function numeroNegocioWA(){
+  var t=String((DB&&DB.miTelefono)||'').replace(/\D/g,'');
+  if(t.length===10)t='549'+t;
+  else if(t.length===11&&t.charAt(0)==='0')t='549'+t.slice(1);
+  if(t&&t.indexOf('54')!==0)t='54'+t;
+  return t||WA_NEGOCIO||'';
+}
 function enviarPedidoCliente(){
   var nombre=$('cli-nombre').value.trim(),tel=$('cli-tel').value.trim(),dir=$('cli-direccion').value.trim(),det=$('cli-detalle').value.trim();
   if(!nombre){toast('Contame tu nombre así sé quién sos 🙂');$('cli-nombre').focus();return}
@@ -2657,7 +2704,9 @@ function enviarPedidoCliente(){
     +'Urgencia: '+$('cli-urgencia').value+'\n'
     +'Horario preferido: '+($('cli-horario').value.trim()||'—')+'\n'
     +'Detalle: '+(det||'—');
-  var url='https://wa.me/'+WA_NEGOCIO+'?text='+encodeURIComponent(msg);
+  var destino=numeroNegocioWA();
+  if(!destino){toast('Falta configurar tu WhatsApp de trabajo (Ajustes → Tu negocio)');return}
+  var url='https://wa.me/'+destino+'?text='+encodeURIComponent(msg);
   $('cli-ok').innerHTML='✅ ¡Casi listo! Se abrió WhatsApp con tu pedido escrito para Darío: solo tocá <b>Enviar</b> ahí. Si no se abrió, <a href="'+url+'" target="_blank" style="color:var(--blu)">tocá acá</a>.';
   window.open(url,'_blank');
 }
@@ -3819,6 +3868,42 @@ function renderHoyVozBtn(){
   var b=$('btn-dictar');
   if(b){b.textContent=escuchandoVoz?'⏹ Detener':'🎤 Dictar';b.classList.toggle('danger',escuchandoVoz)}
 }
+/* ---------- Setup de primera vez (genérico, Camino A) ---------- */
+function necesitaSetup(){
+  return !(DB&&DB.setupHecho);
+}
+function mostrarSetup(){
+  if(document.documentElement.classList.contains('es-cliente'))return;
+  var m=$('modal-setup');if(!m)return;
+  if(DB.negocio)$('su-negocio').value=DB.negocio;
+  if(DB.miTelefono)$('su-tel').value=DB.miTelefono;
+  if(DB.ciudad)$('su-ciudad').value=DB.ciudad;
+  if(DB.tarifaHora)$('su-tarifa').value=DB.tarifaHora;
+  m.classList.add('on');
+  setTimeout(function(){var e=$('su-negocio');if(e)e.focus()},120);
+}
+function cerrarSetup(){
+  var m=$('modal-setup');if(m)m.classList.remove('on');
+}
+function guardarSetup(){
+  var neg=$('su-negocio').value.trim()||'';
+  var tel=$('su-tel').value.trim()||'';
+  DB.negocio=neg||DB.negocio||'';
+  DB.miTelefono=tel||DB.miTelefono||'';
+  DB.ciudad=$('su-ciudad').value.trim()||'';
+  var tarifa=parseFloat($('su-tarifa').value);
+  if(tarifa>0)DB.tarifaHora=tarifa;
+  DB.setupHecho=true;
+  save();
+  cerrarSetup();
+  renderAll();
+  toast('⚡ Listo: tu negocio quedó configurado. ¡A laburar!');
+}
+function saltarSetup(){
+  DB.setupHecho=true;
+  save();
+  cerrarSetup();
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
@@ -3846,7 +3931,7 @@ function renderAll(){
   if(!DB.insVeces)DB.insVeces=4;
   if(DB.contextoActual===undefined)DB.contextoActual='';
   if(!Array.isArray(DB.proyectos))DB.proyectos=[];
-  if(!DB.miTelefono)DB.miTelefono='2215548946';
+  if(DB.miTelefono===undefined)DB.miTelefono='';
   if(!DB.tema)DB.tema='oscuro';
   if(!DB.tamano)DB.tamano='normal';
   if(!DB.ancho)DB.ancho='normal';
@@ -3855,9 +3940,12 @@ function renderAll(){
   if(!DB.fondo)DB.fondo='liso';
   if(!DB.mostrarBusqueda)DB.mostrarBusqueda='si';
   if(!Array.isArray(DB.tabsOcultas))DB.tabsOcultas=[];
+  if(DB.setupHecho===undefined)DB.setupHecho=false;
+  if(!DB.ciudad)DB.ciudad='';
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
+  if(necesitaSetup())setTimeout(mostrarSetup,600);
   setTimeout(function(){var r=guardarRespaldoAutomatico(false);if(r)actualizarBanner()},900);
   window.addEventListener('online',actualizarBanner);
   window.addEventListener('offline',actualizarBanner);

@@ -92,6 +92,10 @@ pre.wa{white-space:pre-wrap;background:var(--input);border:1px solid var(--line)
 .search{margin-bottom:10px}
 .empty{border:1px dashed var(--line);border-radius:var(--r);padding:20px;text-align:center;color:var(--mut);font-size:14px;line-height:1.5}
 small.mut{color:var(--mut)}
+.mapa-svg{width:100%;height:auto;display:block;border-radius:14px}
+.mapa-dot{cursor:pointer}
+.mapa-leyenda{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin:8px 2px 0}
+.mapa-leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -129,6 +133,7 @@ small.mut{color:var(--mut)}
   <div class="hwrap">
     <h1 id="app-titulo">⚡ Darío Electricista</h1>
     <p id="fecha-hoy"></p>
+    <div id="banner-aviso"></div>
     <input id="busqueda-global" placeholder="🔍 Buscar cliente, trabajo, tarea, nota, material…" style="margin-bottom:6px" oninput="renderBusqueda(this.value)">
     <div id="busqueda-resultados"></div>
   </div>
@@ -137,6 +142,7 @@ small.mut{color:var(--mut)}
     <button class="tab" data-v="agenda" onclick="go('agenda')">Agenda</button>
     <button class="tab" data-v="trabajos" onclick="go('trabajos')">Trabajos</button>
     <button class="tab" data-v="clientes" onclick="go('clientes')">Clientes</button>
+    <button class="tab" data-v="mapa" onclick="go('mapa');renderMapa()">🗺️ Mapa</button>
     <button class="tab" data-v="presupuestos" onclick="go('presupuestos')">Presupuestos</button>
     <button class="tab" data-v="cobros" onclick="go('cobros')">Cobros</button>
     <button class="tab" data-v="materiales" onclick="go('materiales')">Materiales</button>
@@ -187,7 +193,7 @@ small.mut{color:var(--mut)}
     <button class="btn ghost" style="margin-top:8px" onclick="iniciarRevision()">🧭 Revisión semanal guiada</button>
   </div>
   <h3>Tareas rápidas</h3>
-  <div class="row"><input id="tarea-rapida" placeholder="Ej.: Comprar cable 2,5 mm @mañana 15:30 ~1h @compras #urgente +CasaPoblet" onkeydown="if(event.key==='Enter')agregarTareaRapida()"><button class="btn" onclick="agregarTareaRapida()">Agregar</button></div>
+  <div class="row"><input id="tarea-rapida" placeholder="Ej.: Comprar cable 2,5 mm @mañana 15:30 ~1h @compras #urgente +CasaPoblet" onkeydown="if(event.key==='Enter')agregarTareaRapida()"><button class="btn ghost" id="btn-dictar" onclick="dictarTarea()">🎤 Dictar</button><button class="btn" onclick="agregarTareaRapida()">Agregar</button></div>
   <small class="mut">Trucos: <b>@mañana</b> / <b>@lunes</b> / <b>15/12</b> = fecha · <b>15:30</b> = hora y recordatorio · <b>~2h</b> = estimación · <b>@obra</b> = contexto · <b>#urgente</b> = etiqueta · <b>+CasaPoblet</b> = proyecto</small>
   <h3>Últimos trabajos</h3>
   <div id="hoy-trabajos"></div>
@@ -236,6 +242,8 @@ small.mut{color:var(--mut)}
     <button class="btn ghost" onclick="parseWhatsApp()">Leer mensaje pegado</button>
     <div style="height:10px"></div>
     <input id="n-titulo" placeholder="Título del trabajo">
+    <label class="flabel">Cliente (elegí de tu libreta o escribí abajo)</label>
+    <select id="n-cliente-select" onchange="aplicarClienteSelectTrabajo()" style="margin-bottom:9px"><option value="">— Cliente libre —</option></select>
     <div class="row"><input id="n-cliente" placeholder="Cliente"><input id="n-tel" placeholder="Teléfono"></div>
     <div class="row"><input id="n-fecha" type="date"><input id="n-hora" type="time"></div>
     <input id="n-direccion" placeholder="📍 Dirección de la obra (calle y número)">
@@ -245,6 +253,9 @@ small.mut{color:var(--mut)}
     <label class="flabel">Plantilla de obra (opcional: suma su checklist al guardar)</label>
     <div class="row"><select id="plantilla-select" style="margin-bottom:9px"></select><button class="btn ghost" onclick="aplicarPlantillaTrabajo()">Aplicar plantilla</button></div>
     <textarea id="n-nota" placeholder="Notas…"></textarea>
+    <label class="flabel">📸 Fotos del trabajo (tablero, medidor, antes/después — se guardan comprimidas en el teléfono)</label>
+    <input type="file" id="n-fotos" accept="image/*" multiple onchange="previewFotosTrabajo(this)">
+    <div id="n-fotos-preview" class="meta" style="margin-bottom:10px"></div>
     <button class="btn wa big" id="n-guardar-btn" onclick="guardarTrabajoUnificado()">Guardar trabajo</button>
     <button class="btn ghost" id="n-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionTrabajo()">Cancelar edición</button>
   </details>
@@ -292,11 +303,16 @@ small.mut{color:var(--mut)}
   <details class="formbox" id="cliente-form-box" open><summary id="cli-form-summary">＋ Nuevo cliente</summary>
     <div class="row"><input id="c-nombre" placeholder="Nombre *"><input id="c-tel" placeholder="Teléfono / WhatsApp"></div>
     <input id="c-direccion" placeholder="📍 Dirección principal">
+    <div class="row"><input id="c-lat" placeholder="Latitud GPS (opcional, ej -34.9205)" inputmode="decimal"><input id="c-lon" placeholder="Longitud GPS (opcional, ej -57.9536)" inputmode="decimal"></div>
     <div class="row"><input id="c-zona" placeholder="Zona / barrio / localidad"><select id="c-categoria" style="margin-bottom:9px"><option value="">Categoría: sin definir</option><option>Particular</option><option>Comercio</option><option>Consorcio</option><option>Constructora</option><option>Industria</option><option>Referido</option><option>Otro</option></select></div>
     <div class="row"><select id="c-conexion" style="margin-bottom:9px"><option value="">Tipo de conexión: sin definir</option><option>Monofásica</option><option>Bifásica</option><option>Trifásica</option><option>No aplica</option></select><select id="c-estado-instalacion" style="margin-bottom:9px"><option value="">Estado instalación: sin definir</option><option>Nueva</option><option>Existente buena</option><option>Existente vieja</option><option>A revisar</option><option>Peligrosa / urgente</option></select></div>
     <input id="c-referido" placeholder="Referido por (opcional)">
     <textarea id="c-notas" placeholder="Notas técnicas y de trato: acometida, tablero, horarios, cómo llegar, preferencias…"></textarea>
+    <label class="flabel">📸 Fotos del cliente / instalación (frente, medidor, tablero)</label>
+    <input type="file" id="c-fotos" accept="image/*" multiple onchange="previewFotosCliente(this)">
+    <div id="c-fotos-preview" class="meta" style="margin-bottom:10px"></div>
     <button class="btn big" id="c-guardar-btn" onclick="guardarClienteForm()">Guardar cliente</button>
+    <div id="fusion-cliente-wrap"></div>
     <button class="btn ghost" id="c-cancelar-btn" style="display:none;margin-top:8px;width:100%" onclick="cancelarEdicionCliente()">Cancelar edición</button>
   </details>
 
@@ -308,6 +324,13 @@ small.mut{color:var(--mut)}
   </div>
   <div id="clientes-lista"></div>
   <div id="cliente-ficha" style="display:none"></div>
+</section>
+
+<!-- MAPA -->
+<section class="view" id="view-mapa">
+  <h2>🗺️ Mapa de clientes</h2>
+  <p class="sub">Clientes con GPS (de tu MAPA de Obsidian). Tocá un punto para ver la ficha corta, medí distancias desde un punto de referencia y abrí cómo llegar en Maps.</p>
+  <div id="mapa-contenido"></div>
 </section>
 
 <!-- PRESUPUESTOS -->
@@ -343,6 +366,12 @@ small.mut{color:var(--mut)}
     <div class="stat"><b id="cb-saldo">$0</b><span>A cobrar</span></div>
   </div>
   <div id="cobros-lista"></div>
+  <div class="card">
+    <h4 style="margin:0 0 8px">📈 Últimos 6 meses</h4>
+    <div id="stats-mes" class="meta">—</div>
+    <div style="height:10px"></div>
+    <div id="stats-semana" class="meta">—</div>
+  </div>
   <h3>⏱ Horas trabajadas</h3>
   <div id="horas-lista"></div>
   <h3>Historial de pagos</h3>
@@ -530,6 +559,7 @@ small.mut{color:var(--mut)}
     <label class="flabel">Pestañas visibles (las que destildás se esconden)</label>
     <div class="row" style="margin-bottom:12px">
       <label><input type="checkbox" class="tab-vis" data-tab="cobros" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Cobros</label>
+      <label><input type="checkbox" class="tab-vis" data-tab="mapa" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> 🗺️ Mapa</label>
       <label><input type="checkbox" class="tab-vis" data-tab="materiales" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Materiales</label>
       <label><input type="checkbox" class="tab-vis" data-tab="notas" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Notas</label>
       <label><input type="checkbox" class="tab-vis" data-tab="guia" style="width:auto;margin:0" checked onchange="guardarTabsVisibles()"> Guía</label>
@@ -551,13 +581,14 @@ small.mut{color:var(--mut)}
     <h4 style="margin:0 0 6px">💾 Respaldo de datos</h4>
     <p class="sub">Exportá todo a un texto para guardarlo o pasarlo a otro teléfono. Para restaurar, pegá el texto acá e importá.</p>
     <button class="btn ghost" onclick="exportarDatos()" style="margin-bottom:10px">Exportar respaldo</button>
+    <button class="btn ghost" onclick="exportarObsidian()" style="margin-bottom:10px">📤 Exportar a Obsidian (.md)</button>
     <textarea id="backup-txt-ajustes" placeholder="Pegá acá el texto de un respaldo…"></textarea>
     <button class="btn ghost" onclick="importarDatosDesde('backup-txt-ajustes')">Importar respaldo</button>
   </div>
 
   <div class="card">
     <h4 style="margin:0 0 6px">ℹ️ Aplicación</h4>
-    <div class="meta">Darío Electricista <b>v1.12</b> · Clientes con ficha e historial + planilla para Gemini sin pisar tu histórica.<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
+    <div class="meta">Darío Electricista <b>v1.15</b> · 🗺️ Mapa GPS + 📤 Export a Obsidian (ida y vuelta con tu vault).<br>Tus datos quedan en este teléfono. La vista previa y la app instalada guardan datos por separado: usá Exportar/Importar para pasarlos.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="borrarEjemplos()">Borrar datos de ejemplo</button>
       <button class="btn danger" onclick="borrarTodo()">Borrar TODO</button>
@@ -704,6 +735,7 @@ function go(v){
   $('view-'+v).classList.add('on');
   var ts=document.getElementsByClassName('tab');for(var j=0;j<ts.length;j++){if(ts[j].getAttribute('data-v')===v)ts[j].classList.add('on');else ts[j].classList.remove('on')}
   window.scrollTo(0,0);
+  if(v==='mapa'&&typeof renderMapa==='function')renderMapa();
 }
 /* ---------- Datos ---------- */
 function seed(){
@@ -738,8 +770,8 @@ function load(){
   var s='';
   try{if(window.AndroidBridge)s=AndroidBridge.loadData()}catch(e){}
   if(!s){try{s=localStorage.getItem(KEY)}catch(e){}}
-  if(s){try{DB=JSON.parse(s);if(DB&&DB.trabajos){['trabajos','tareas','presupuestos','pagos','materiales','notas','clientes','proyectos'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});if(DB.tarifaHora===undefined)DB.tarifaHora=0;if(!DB.negocio)DB.negocio='Darío Electricista';if(!DB.focoMin)DB.focoMin=25;if(!DB.descansoMin)DB.descansoMin=5;if(DB.ajusteCalendarioId===undefined)DB.ajusteCalendarioId=0;return}}catch(e){}}
-  DB=seed();save();
+  if(s){try{DB=JSON.parse(s);if(DB&&DB.trabajos){['trabajos','tareas','presupuestos','pagos','materiales','notas','clientes','proyectos'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});if(DB.tarifaHora===undefined)DB.tarifaHora=0;if(!DB.negocio)DB.negocio='Darío Electricista';if(!DB.focoMin)DB.focoMin=25;if(!DB.descansoMin)DB.descansoMin=5;if(DB.ajusteCalendarioId===undefined)DB.ajusteCalendarioId=0;if(DB.gpsObsidianV!==1){try{migrarGpsObsidian()}catch(e){}DB.gpsObsidianV=1;try{save()}catch(e){}}return}}catch(e){}}
+  DB=seed();try{migrarGpsObsidian()}catch(e){}DB.gpsObsidianV=1;save();
 }
 function saldoPresu(p){var pag=0;DB.pagos.forEach(function(x){if(x.presupuestoId===p.id)pag+=Number(x.monto)||0});return Math.max(0,totalPresu(p)-pag)}
 function pagadoPresu(p){return totalPresu(p)-saldoPresu(p)}
@@ -1084,6 +1116,26 @@ function cancelarEdicionTrabajo(){
   $('n-guardar-btn').textContent='Guardar trabajo';
   $('n-cancelar-btn').style.display='none';
 }
+function poblarSelectClienteForm(){
+  var sel=$('n-cliente-select');
+  if(!sel)return;
+  var cur=sel.value||(clienteEditId||'');
+  sel.innerHTML='<option value="">— Cliente libre (escribí el nombre abajo) —</option>';
+  (DB.clientes||[]).slice().sort(function(a,b){return normNombreCli(a.nombre)<normNombreCli(b.nombre)?-1:1}).forEach(function(c){
+    var o=document.createElement('option');o.value=c.id;o.textContent='👤 '+c.nombre+(c.tel?' · '+c.tel:'');
+    if(c.id===cur)o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.value=cur||'';
+}
+function aplicarClienteSelectTrabajo(){
+  var sel=$('n-cliente-select');
+  var c=sel?clientePorId(sel.value):null;
+  if(!c)return;
+  if($('n-cliente'))$('n-cliente').value=c.nombre||'';
+  if($('n-tel')&&!$('n-tel').value.trim())$('n-tel').value=c.tel||'';
+  if($('n-direccion')&&!$('n-direccion').value.trim())$('n-direccion').value=c.direccion||'';
+}
 function guardarTrabajoUnificado(){
   var titulo=$('n-titulo').value.trim(),cliente=$('n-cliente').value.trim();
   if(!titulo&&!cliente){toast('Cargá al menos título o cliente (o pegá el mensaje de WhatsApp)');return}
@@ -1112,6 +1164,7 @@ function guardarTrabajoUnificado(){
       var cliVinculado=asegurarCliente({nombre:datos.cliente,tel:datos.tel,direccion:datos.direccion},true);
       datos.clienteId=cliVinculado?cliVinculado.id:'';
       for(var k in datos)t[k]=datos[k];
+      if(fotosTrabajoPendientes.length)t.fotos=(t.fotos||[]).concat(fotosTrabajoPendientes).slice(0,8);
       if(plantillaPendiente)t.checklist=plantillaPendiente;
       t.timerStart=estabaCorriendo?Date.now():0;
       if(datos.estado==='Aprobado'||datos.estado==='Rechazado')t.esperandoDesde='';
@@ -1127,11 +1180,14 @@ function guardarTrabajoUnificado(){
     datos.id=uid();
     datos.origen=origenTrabajoForm();
     datos.timerStart=0;
+    datos.fotos=fotosTrabajoPendientes.slice(0,8);
     datos.checklist=plantillaPendiente||[];
     datos.historial=[];
     DB.trabajos.unshift(datos);
     toast('Trabajo guardado ✓'+(datos.origen==='WhatsApp'?' (desde WhatsApp 💬)':''));
   }
+  fotosTrabajoPendientes=[];
+  var pvf=$('n-fotos-preview');if(pvf)pvf.innerHTML='';
   resetTrabajoForm();
   save();renderAll();
 }
@@ -1232,6 +1288,7 @@ function trabajoPresupuesto(tid){
 function renderTrabajos(){
   renderFiltros();
   poblarSelectsProyecto();
+  poblarSelectClienteForm();
   var blv=$('vista-lista-btn'),btv=$('vista-tablero-btn'),bpv=$('vista-proyectos-btn');
   if(blv)blv.className='sbtn'+(vistaTrabajos==='lista'?' on':'');
   if(btv)btv.className='sbtn'+(vistaTrabajos==='tablero'?' on':'');
@@ -1255,6 +1312,7 @@ function renderTrabajos(){
     h+='<div class="card"><div class="row"><h4 style="margin:0;flex:1">'+esc(t.titulo)+'</h4>'+badgeEstado(t.estado)+'</div>'
       +'<div class="meta">👤 '+esc(t.cliente||'—')+(t.tel?' · 📱 '+esc(t.tel):'')+'<br>📅 '+fechaEs(t.fecha)+(t.hora?' '+esc(t.hora):'')+' · vía '+esc(t.origen||'Manual')+(meta?'<br>💰 '+esc(meta):'')+metaExtra+'</div>'
       +(t.nota?'<div class="meta" style="margin-top:6px;white-space:pre-wrap">'+esc(t.nota.slice(0,260))+'</div>':'')
+      +htmlFotoEnTrabajo(t)
       +'<div class="row" style="margin-top:10px"><select style="margin:0;flex:1" onchange="cambiarEstadoTrabajo(\''+t.id+'\',this.value)">'+ops+'</select>'+tel+'</div>'
       +'<div class="row" style="margin-top:8px"><button class="btn '+(t.timerStart?'danger':'')+'" onclick="toggleTimerTrabajo(\''+t.id+'\')">'+(t.timerStart?'⏸ Detener':'▶ Cronómetro')+'</button><button class="btn ghost" onclick="editarTrabajo(\''+t.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="addTrabajoAGCal(\''+t.id+'\')">📅 Google</button><button class="iconbtn" onclick="borrarTrabajo(\''+t.id+'\')">🗑</button></div></div>';
   });
@@ -1408,7 +1466,7 @@ function renderPresupuestos(){
       +'<div class="meta">'+fechaEs(p.fecha)+' · válido '+(p.validez||15)+' días</div>'+items
       +'<div class="totalprev" style="margin-top:8px">Total: '+fmt(totalPresu(p))+' <small class="mut" style="font-size:13px;font-weight:600">· saldo '+fmt(saldoPresu(p))+'</small></div>'
       +'<div class="row"><select style="margin:0" onchange="cambiarEstadoPresu(\''+p.id+'\',this.value)">'+ops+'</select></div>'
-      +'<div class="row" style="margin-top:8px"><button class="btn wa" onclick="enviarPresuWA(\''+p.id+'\')">💬 Enviar por WhatsApp</button><button class="btn ghost" onclick="editarPresupuesto(\''+p.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="verPresuTexto(\''+p.id+'\')">Ver texto</button><button class="iconbtn" onclick="borrarPresupuesto(\''+p.id+'\')">🗑</button></div></div>';
+      +'<div class="row" style="margin-top:8px"><button class="btn wa" onclick="enviarPresuWA(\''+p.id+'\')">💬 Enviar por WhatsApp</button><button class="btn ghost" onclick="editarPresupuesto(\''+p.id+'\')">✏️ Editar</button><button class="btn ghost" onclick="imprimirPresupuestoPDF(\''+p.id+'\')">🖨 PDF</button><button class="btn ghost" onclick="verPresuTexto(\''+p.id+'\')">Ver texto</button><button class="iconbtn" onclick="borrarPresupuesto(\''+p.id+'\')">🗑</button></div></div>';
   });
   $('presupuestos-lista').innerHTML=h;
 }
@@ -1467,9 +1525,10 @@ function renderCobros(){
   var ph='';
   DB.pagos.slice().reverse().forEach(function(x){
     var nom='';DB.presupuestos.forEach(function(p){if(p.id===x.presupuestoId)nom=p.cliente});
-    ph+='<div class="listrow"><div class="grow"><div class="t">'+fmt(x.monto)+' <small class="mut">· '+esc(x.metodo||'')+'</small></div><div class="m">'+esc(nom||'Presupuesto')+' · '+fechaEs(x.fecha)+(x.nota?' · '+esc(x.nota):'')+'</div></div><button class="iconbtn" onclick="borrarPago(\''+x.id+'\')">🗑</button></div>';
+    ph+='<div class="listrow"><div class="grow"><div class="t">'+fmt(x.monto)+' <small class="mut">· '+esc(x.metodo||'')+'</small></div><div class="m">'+esc(nom||'Presupuesto')+' · '+fechaEs(x.fecha)+(x.nota?' · '+esc(x.nota):'')+'</div></div><button class="sbtn" onclick="imprimirReciboPDF(\''+x.id+'\')">🧾 Recibo</button><button class="iconbtn" onclick="borrarPago(\''+x.id+'\')">🗑</button></div>';
   });
   $('pagos-lista').innerHTML=ph||'<div class="empty">Sin pagos registrados todavía.</div>';
+  renderStatsCobros();
   var hh='',totMs=0;
   DB.trabajos.forEach(function(t){var ms=trabajoTiempoMs(t);if(ms>0){totMs+=ms;hh+='<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc(t.cliente||'—')+' · '+fmtDurMs(ms)+'</div></div></div>'}});
   var hl=$('horas-lista');
@@ -2819,6 +2878,10 @@ function asegurarCliente(c,avanzarRegistro){
     if(nombre&&!found.nombre)found.nombre=nombre;
     if(tel&&!found.tel)found.tel=tel;
     if(c&&c.direccion&&!found.direccion)found.direccion=c.direccion;
+    if(c&&c.zona&&!found.zona)found.zona=c.zona;
+    if(c&&(c.lat!==''&&c.lat!=null)&&!(Number(found.lat)))found.lat=Number(c.lat);
+    if(c&&(c.lon!==''&&c.lon!=null)&&!(Number(found.lon)))found.lon=Number(c.lon);
+    if(c&&c.notas&&!found.notas)found.notas=c.notas;
     if(avanzarRegistro)found.updatedAt=Date.now();
     return found;
   }
@@ -2832,6 +2895,8 @@ function asegurarCliente(c,avanzarRegistro){
     conexion:(c&&c.conexion)||'',
     estadoInstalacion:(c&&c.estadoInstalacion)||'',
     referidoPor:(c&&c.referidoPor)||'',
+    lat:(c&&c.lat!==''&&c.lat!=null)?Number(c.lat):0,
+    lon:(c&&c.lon!==''&&c.lon!=null)?Number(c.lon):0,
     notas:(c&&c.notas)||'',
     creada:(c&&c.creada)||Date.now(),
     updatedAt:Date.now(),
@@ -2930,7 +2995,7 @@ function resumenCliente(c){
 }
 function resetClienteForm(){
   clienteEditId=null;
-  ['c-nombre','c-tel','c-direccion','c-zona','c-referido','c-notas'].forEach(function(id){var e=$(id);if(e)e.value=''});
+  ['c-nombre','c-tel','c-direccion','c-zona','c-referido','c-notas','c-lat','c-lon'].forEach(function(id){var e=$(id);if(e)e.value=''});
   $('c-categoria').value='';$('c-conexion').value='';$('c-estado-instalacion').value='';
   $('cli-form-summary').textContent='＋ Nuevo cliente';
   $('c-guardar-btn').textContent='Guardar cliente';
@@ -2949,14 +3014,19 @@ function guardarClienteForm(){
     conexion:$('c-conexion').value,
     estadoInstalacion:$('c-estado-instalacion').value,
     referidoPor:$('c-referido').value.trim(),
+    lat:$('c-lat').value.trim()?Number($('c-lat').value.trim()):0,
+    lon:$('c-lon').value.trim()?Number($('c-lon').value.trim()):0,
     notas:$('c-notas').value.trim()
   };
   if(clienteEditId){
     var c=clientePorId(clienteEditId);
     if(c){
       for(var k in datos)c[k]=datos[k];
+      if(fotosClientePendientes.length)c.fotos=(c.fotos||[]).concat(fotosClientePendientes).slice(0,8);
       c.updatedAt=Date.now();
     }
+    fotosClientePendientes=[];
+    var pvc=$('c-fotos-preview');if(pvc)pvc.innerHTML='';
     resetClienteForm();
     save();renderAll();toast('✏️ Cliente actualizado ✓');
     return;
@@ -2964,6 +3034,9 @@ function guardarClienteForm(){
   var nuevo=asegurarCliente(datos,true);
   for(var k2 in datos)nuevo[k2]=datos[k2];
   nuevo.updatedAt=Date.now();
+  nuevo.fotos=fotosClientePendientes.slice(0,8);
+  fotosClientePendientes=[];
+  var pvc2=$('c-fotos-preview');if(pvc2)pvc2.innerHTML='';
   resetClienteForm();
   save();renderAll();clienteAbiertoId=nuevo.id;renderClientes();
   toast('👥 Cliente guardado ✓');
@@ -2979,10 +3052,14 @@ function editarClientePorId(id){
   $('c-conexion').value=c.conexion||'';
   $('c-estado-instalacion').value=c.estadoInstalacion||'';
   $('c-referido').value=c.referidoPor||'';
+  $('c-lat').value=c.lat||'';
+  $('c-lon').value=c.lon||'';
   $('c-notas').value=c.notas||'';
   $('cli-form-summary').textContent='✏️ Editando cliente: '+c.nombre;
   $('c-guardar-btn').textContent='💾 Guardar cambios';
   $('c-cancelar-btn').style.display='';
+  var fz=$('fusion-cliente-wrap');
+  if(fz)fz.innerHTML=htmlFusionarCliente();
   var box=$('cliente-form-box');
   if(box){box.open=true;setTimeout(function(){box.scrollIntoView({behavior:'smooth'})},60)}
 }
@@ -3051,7 +3128,7 @@ function borrarCliente(id){
 }
 function fichaClienteHTML(c,r){
   var telBtn=(c.tel&&telWa(c.tel))?'<button class="sbtn" onclick="escribirWA(\''+esc(c.tel)+'\')">💬 WhatsApp</button>':'';
-  var mapsBtn=c.direccion?'<button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.direccion)+'\',\'_blank\')">📍 Maps</button>':'';
+  var mapsBtn=(Number(c.lat)&&Number(c.lon))?'<button class="sbtn" onclick="abrirComoLlegar(\''+c.id+'\')">🧭 Cómo llegar</button>':(c.direccion?'<button class="sbtn" onclick="window.open(\'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.direccion)+'\',\'_blank\')">📍 Maps</button>':'');
   var trab=r.trabajos.map(function(t){
     return '<div class="listrow"><div class="grow"><div class="t">'+esc(t.titulo)+'</div><div class="m">'+esc((t.direccion||c.direccion||''))+' · '+fechaEs(t.fecha)+'</div></div>'+badgeEstado(t.estado)+'</div>';
   }).join('')||'<div class="empty">Todavía no hay trabajos cargados para este cliente.</div>';
@@ -3071,12 +3148,15 @@ function fichaClienteHTML(c,r){
     +'<div class="meta">'
     +(c.tel?'📱 '+esc(c.tel)+'<br>':'')
     +(c.direccion?'📍 '+esc(c.direccion)+'<br>':'')
+    +((Number(c.lat)&&Number(c.lon))?'🧭 '+esc(Number(c.lat).toFixed(5))+', '+esc(Number(c.lon).toFixed(5))+'<br>':'')
     +(metas.length?esc(metas.join(' · '))+'<br>':'')
     +'⚡ '+r.trabajos.length+' trabajos · 📋 '+r.presupuestos.length+' presupuestos · 💰 Cobrado '+fmt(r.cobrado)+' · Saldo '+fmt(r.debe)+' · ⏱ '+fmtDurMs(r.horasMs)
     +'</div>'
     +(c.notas?'<div class="meta" style="margin-top:8px;white-space:pre-wrap">'+esc(c.notas)+'</div>':'')
     +'<div class="row" style="margin-top:10px">'+telBtn+mapsBtn+'<button class="btn ghost" onclick="editarClientePorId(\''+c.id+'\')">✏️ Editar</button><button class="btn" onclick="nuevoTrabajoDesdeCliente(\''+c.id+'\')">⚡ Trabajo</button></div>'
-    +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="nuevoPresupuestoDesdeCliente(\''+c.id+'\')">📋 Presupuesto</button><button class="btn ghost" onclick="tareaDesdeCliente(\''+c.id+'\')">✓ Tarea</button><button class="iconbtn" onclick="borrarCliente(\''+c.id+'\')">🗑</button></div>'
+    +'<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="nuevoPresupuestoDesdeCliente(\''+c.id+'\')">📋 Presupuesto</button><button class="btn ghost" onclick="tareaDesdeCliente(\''+c.id+'\')">✓ Tarea</button><button class="btn ghost" onclick="crearTareaMantenimientoCliente(\''+c.id+'\')">🛠 Mantenimiento</button><button class="iconbtn" onclick="borrarCliente(\''+c.id+'\')">🗑</button></div>'
+    +'<h4>📸 Fotos del cliente</h4>'+galeriaFotosHTML(c.fotos,'cliente',c.id)
+    +'<h4>Visitas</h4><div class="meta">Última visita (trabajo): '+(function(){var pv=proximaVisitaCliente(c);return pv.ultima?fechaEs(pv.ultima):'—'})()+'<br>Próxima revisión sugerida (12 meses): '+(function(){var pv=proximaVisitaCliente(c);return pv.proxMantenimiento?fechaEs(pv.proxMantenimiento):'—'})()+'</div>'
     +'<h4>Trabajos</h4>'+trab
     +'<h4>Presupuestos</h4>'+pres
     +'<h4>Pagos</h4>'+pags
@@ -3113,6 +3193,177 @@ function renderClientes(){
     if(abierto){ficha.style.display='';ficha.innerHTML=fichaClienteHTML(abierto,resumenCliente(abierto))}
     else{ficha.style.display='none';ficha.innerHTML=''}
   }
+}
+/* ---------- Mapa de clientes (GPS desde el vault Obsidian) ---------- */
+var GPS_OBSIDIAN=[
+ {"nombre": "Cinta LED - 76", "tel": "", "direccion": "76 e/ 17 y 18", "lat": -34.8976, "lon": -57.94805, "estado": "Programado", "servicio": "Instalar 1m cinta LED 220V + zapatilla + tecla", "nota": "Estado MAPA: Programado. Servicio MAPA: Instalar 1m cinta LED 220V + zapatilla + tecla."},
+ {"nombre": "Almacén mis soles", "tel": "", "direccion": "77 y 126 sur", "lat": -34.873, "lon": -57.873, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Andrea deudora", "tel": "", "direccion": "Mi barrio", "lat": -34.9005, "lon": -57.9738, "estado": "Terminado", "servicio": "Revisión fuga de corriente", "nota": "Estado MAPA: Terminado. Servicio MAPA: Revisión fuga de corriente. Nota MAPA: Debe $20.000."},
+ {"nombre": "Brunela Di Pascuale", "tel": "", "direccion": "36 nro 1485 depto 3B e/24 y 25", "lat": -34.9336, "lon": -57.94035, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Camila", "tel": "", "direccion": "48 nro 729 e/9 y 10", "lat": -34.9228, "lon": -57.95685, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Carolina de 58", "tel": "", "direccion": "58 1226 1/2 depto 3 e/19 y 20", "lat": -34.9138, "lon": -57.94585, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Claudia Zanelli", "tel": "5492236082550", "direccion": "122 N 2148 dto 3", "lat": -34.873, "lon": -57.878, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "Claudia mamá Mardel", "tel": "", "direccion": "122 y 76", "lat": -34.9272, "lon": -57.9679, "estado": "Terminado", "servicio": "Reemplazo automático de tanque", "nota": "Estado MAPA: Terminado. Servicio MAPA: Reemplazo automático de tanque."},
+ {"nombre": "Déborah", "tel": "", "direccion": "49 e/131 y 132", "lat": -34.8972, "lon": -57.9398, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Edgardo Curten", "tel": "", "direccion": "Calle 116 n1912 e/71 y 72", "lat": -34.9098, "lon": -57.9336, "estado": "Terminado", "servicio": "Revisar por qué salta una térmica", "nota": "Estado MAPA: Terminado. Servicio MAPA: Revisar por qué salta una térmica."},
+ {"nombre": "Gaston", "tel": "5492216040495", "direccion": "83a 10 y 11 nl15", "lat": -34.9111, "lon": -57.953, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "Guillermo", "tel": "", "direccion": "65 e/1 y 115", "lat": -34.9098, "lon": -57.9336, "estado": "Terminado", "servicio": "Reconexión de fotocélula mal conectada", "nota": "Estado MAPA: Terminado. Servicio MAPA: Reconexión de fotocélula mal conectada."},
+ {"nombre": "Inquilino 2 y 57", "tel": "", "direccion": "2 e/57 y 58", "lat": -34.91425, "lon": -57.9651, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Jesica", "tel": "5492214817779", "direccion": "18 Número 485", "lat": -34.921, "lon": -57.9475, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "Juan taxi", "tel": "", "direccion": "88 e/ 7 y 8", "lat": -34.8868, "lon": -57.9591, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Juanete", "tel": "", "direccion": "50 e/8 y 9", "lat": -34.921, "lon": -57.95795, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Julio plomero gasista", "tel": "+54 9 221 585-3069", "direccion": "77 e/ 126 y 127", "lat": -34.894, "lon": -57.953, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Kamehouse", "tel": "", "direccion": "76 y 122", "lat": -34.8976, "lon": -57.935, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Kiosco 122 y 78 Berisso", "tel": "", "direccion": "122 y 78 Berisso", "lat": -34.9094, "lon": -57.9241, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Lorena 123", "tel": "", "direccion": "123 e/ 63 y 64", "lat": -34.90885, "lon": -57.953, "estado": "Terminado", "servicio": "Cambio de reloj de pileta", "nota": "Estado MAPA: Terminado. Servicio MAPA: Cambio de reloj de pileta."},
+ {"nombre": "Luis Basualdo", "tel": "", "direccion": "122bis e/ 77 y 78", "lat": -34.9115, "lon": -57.9606, "estado": "Terminado", "servicio": "Puesta en funcionamiento de TV", "nota": "Estado MAPA: Terminado. Servicio MAPA: Puesta en funcionamiento de TV."},
+ {"nombre": "Marcelo calle 3", "tel": "", "direccion": "3 e/ 68 y 69", "lat": -34.90435, "lon": -57.964, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Martín G", "tel": "5492216159932", "direccion": "calle 76", "lat": -34.895, "lon": -57.9524, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "María Rosa", "tel": "+54 9 221 418-0139", "direccion": "125 Norte #2113 e/18 y 18 Este", "lat": -34.894, "lon": -57.9475, "estado": "En curso", "servicio": "Colocación de 2 portalámparas", "nota": "Estado MAPA: En curso. Servicio MAPA: Colocación de 2 portalámparas."},
+ {"nombre": "Mica amiga Mica", "tel": "", "direccion": "82 e/122 y 123", "lat": -34.894, "lon": -57.953, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Natalia", "tel": "", "direccion": "67 y 116", "lat": -34.9441, "lon": -57.9526, "estado": "En curso", "servicio": "Toma de aire acondicionado", "nota": "Estado MAPA: En curso. Servicio MAPA: Toma de aire acondicionado. Nota MAPA: Debe $50.000."},
+ {"nombre": "Natalia Rezza", "tel": "5492215569975", "direccion": "Calle 67 num 209", "lat": -34.9057, "lon": -57.953, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "Nina", "tel": "", "direccion": "122bis e/77 y 78", "lat": -34.9115, "lon": -57.9606, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Pablo 39 y 26", "tel": "", "direccion": "39 y 26", "lat": -34.9094, "lon": -57.964, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Papá del Ruso", "tel": "", "direccion": "12 e/ 73 y 74", "lat": -34.89985, "lon": -57.9541, "estado": "Terminado", "servicio": "Cambio de ventilador cocina por sala de estar", "nota": "Estado MAPA: Terminado. Servicio MAPA: Cambio de ventilador cocina por sala de estar."},
+ {"nombre": "Patricia (Gustavo)", "tel": "5492215962837", "direccion": "Gustavo 122 bis", "lat": -34.873, "lon": -57.878, "estado": "Pendiente", "servicio": "", "nota": "Estado MAPA: Pendiente."},
+ {"nombre": "Patricia 127", "tel": "+54 9 221 436-4960", "direccion": "127 e/ 77 y 78", "lat": -34.876, "lon": -57.9173, "estado": "Terminado", "servicio": "Cablecanal con 2 tomas, luminaria LED", "nota": "Estado MAPA: Terminado. Servicio MAPA: Cablecanal con 2 tomas, luminaria LED."},
+ {"nombre": "Rina y Angel", "tel": "", "direccion": "77 y 126", "lat": -34.9115, "lon": -57.9606, "estado": "Presupuesto", "servicio": "Instalación cañerías y cajas de tomas y luces", "nota": "Estado MAPA: Presupuesto. Servicio MAPA: Instalación cañerías y cajas de tomas y luces."},
+ {"nombre": "Roberto José Gay", "tel": "", "direccion": "17 e/ 522 y 523 n945", "lat": -34.894, "lon": -57.9486, "estado": "En curso", "servicio": "Colocación caja medidor, fusilera", "nota": "Estado MAPA: En curso. Servicio MAPA: Colocación caja medidor, fusilera."},
+ {"nombre": "Romi", "tel": "", "direccion": "135 e/65 y 66", "lat": -34.895, "lon": -57.935, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Rosa de la 8", "tel": "", "direccion": "40 168 y169 n4559 Berisso", "lat": -34.873, "lon": -57.869, "estado": "Terminado", "servicio": "Pasar a ver medidor", "nota": "Estado MAPA: Terminado. Servicio MAPA: Pasar a ver medidor."},
+ {"nombre": "Silvia vecina", "tel": "+54 9 221 577-3842", "direccion": "76 bis e/ 125 y 125A n420", "lat": -34.895, "lon": -57.955, "estado": "", "servicio": "", "nota": ""},
+ {"nombre": "Vecino papá de Joaquín", "tel": "", "direccion": "127 e/76 y 77", "lat": -34.876, "lon": -57.9173, "estado": "Terminado", "servicio": "Conexión de acometida y cambio de térmica", "nota": "Estado MAPA: Terminado. Servicio MAPA: Conexión de acometida y cambio de térmica. Nota MAPA: Debe $40.000."},
+ {"nombre": "Vicky vecina", "tel": "", "direccion": "126 y 77", "lat": -34.9115, "lon": -57.9606, "estado": "Terminado", "servicio": "Reparación portalámpara, cambio de tecla", "nota": "Estado MAPA: Terminado. Servicio MAPA: Reparación portalámpara, cambio de tecla."},
+];
+var GPS_ALIAS={'76 e/ 17 y 18':['cinta led 76','cinta led - 76','76 e/ 17 y 18'],'carolina de 58':['carolina cliente','carolina'],'kame house':['kamehouse','kamehouse cerveceria','kame house'],'martin':['martin g','martin'],'roberto jose':['roberto jose gay','roberto jose'],'lorena 123':['lorena de 123','lorena 123']};
+var MAPA_CENTRO={lat:-34.9205,lon:-57.9536,nombre:'Centro de La Plata'};
+var mapaRef=null,mapaSelId=null;
+function normMapa(s){return normNombreCli(s).replace(/^cliente\s+/,'')}
+function migrarGpsObsidian(){
+  if(!Array.isArray(DB.clientes))DB.clientes=[];
+  GPS_OBSIDIAN.forEach(function(e){
+    var telN=telNormCli(e.tel),nomN=normMapa(e.nombre),found=null;
+    DB.clientes.forEach(function(x){
+      if(found)return;
+      var xn=normMapa(x.nombre);
+      if(telN&&telNormCli(x.tel)===telN)found=x;
+      else if(xn&&(xn===nomN||(GPS_ALIAS[nomN]&&GPS_ALIAS[nomN].indexOf(xn)>-1)||(nomN.indexOf(xn)===0&&xn.length>=5)))found=x;
+    });
+    if(found){
+      if(e.tel&&!found.tel)found.tel=e.tel;
+      if(e.direccion&&!found.direccion)found.direccion=e.direccion;
+      if(e.lat&&!Number(found.lat))found.lat=e.lat;
+      if(e.lon&&!Number(found.lon))found.lon=e.lon;
+      if(e.estado&&!found.estadoMapa)found.estadoMapa=e.estado;
+      if(e.servicio&&!found.servicioMapa)found.servicioMapa=e.servicio;
+      if(e.nota&&!found.notas)found.notas=e.nota;
+      return;
+    }
+    var nuevo=asegurarCliente({nombre:e.nombre,tel:e.tel||'',direccion:e.direccion||'',lat:e.lat,lon:e.lon,notas:e.nota||'',categoria:'Particular'},true);
+    if(e.estado&&!nuevo.estadoMapa)nuevo.estadoMapa=e.estado;
+    if(e.servicio&&!nuevo.servicioMapa)nuevo.servicioMapa=e.servicio;
+  });
+}
+function distKm(lat1,lon1,lat2,lon2){
+  var R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+function fmtDist(km){if(km<1)return Math.round(km*1000)+' m';return km.toFixed(1).replace('.',',')+' km'}
+function colorEstadoMapa(e){
+  var m={'Programado':'#f59e0b','En curso':'#38bdf8','Pendiente':'#fb923c','Presupuesto':'#c084fc','Terminado':'#94a3b8'};
+  return m[e]||'#fbbf24';
+}
+function abrirComoLlegar(id){
+  var c=clientePorId(id);if(!c)return;
+  if(Number(c.lat)&&Number(c.lon))window.open('https://www.google.com/maps/dir/?api=1&destination='+c.lat+','+c.lon,'_blank');
+  else if(c.direccion)window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.direccion),'_blank');
+}
+function seleccionarMapaCliente(id){mapaSelId=id;renderMapa()}
+function verFichaDesdeMapa(id){clienteAbiertoId=id;go('clientes');renderClientes()}
+function usarMiUbicacion(){
+  try{if(window.AndroidBridge&&AndroidBridge.pedirUbicacionPermiso)AndroidBridge.pedirUbicacionPermiso()}catch(e){}
+  if(!navigator.geolocation){toast('Este dispositivo no da ubicación GPS: uso el centro');return}
+  toast('📍 Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    mapaRef={lat:pos.coords.latitude,lon:pos.coords.longitude,nombre:'Mi ubicación'};
+    renderMapa();toast('📍 Distancias desde tu ubicación');
+  },function(err){
+    toast('Sin ubicación GPS (¿permiso?): uso el centro de La Plata');
+  },{timeout:9000,maximumAge:60000});
+}
+function renderMapa(){
+  var el=$('mapa-contenido');if(!el||!DB)return;
+  derivarClientesAutomaticos();
+  var todos=DB.clientes||[];
+  var conGps=todos.filter(function(c){return Number(c.lat)&&Number(c.lon)});
+  var sinGps=todos.filter(function(c){return !(Number(c.lat)&&Number(c.lon))});
+  var ref=mapaRef||MAPA_CENTRO;
+  conGps.forEach(function(c){c._dist=distKm(ref.lat,ref.lon,Number(c.lat),Number(c.lon))});
+  conGps.sort(function(a,b){return a._dist-b._dist});
+  var h='<div class="grid3">'
+    +'<div class="stat"><b>'+conGps.length+'</b><span>Con GPS</span></div>'
+    +'<div class="stat"><b>'+todos.length+'</b><span>Clientes</span></div>'
+    +'<div class="stat"><b>'+(conGps.length?fmtDist(conGps[0]._dist):'—')+'</b><span>Más cercano</span></div></div>';
+  h+='<div class="row" style="margin-bottom:8px"><button class="sbtn" onclick="usarMiUbicacion()">📍 Mi ubicación</button><button class="sbtn" onclick="mapaRef=null;renderMapa()">🏙️ Centro</button><span class="meta" style="flex:1">Distancias desde: <b>'+esc(ref.nombre)+'</b></span></div>';
+  if(!conGps.length){
+    h+='<div class="empty">Todavía no hay clientes con GPS.<br>Cargá lat/lon en la ficha del cliente (Clientes → Nuevo cliente) y aparece acá.</div>';
+  }else{
+    var minLat=1e9,maxLat=-1e9,minLon=1e9,maxLon=-1e9;
+    conGps.forEach(function(c){var la=Number(c.lat),lo=Number(c.lon);if(la<minLat)minLat=la;if(la>maxLat)maxLat=la;if(lo<minLon)minLon=lo;if(lo>maxLon)maxLon=lo});
+    var padLat=(maxLat-minLat)*0.12+0.002,padLon=(maxLon-minLon)*0.12+0.002;
+    minLat-=padLat;maxLat+=padLat;minLon-=padLon;maxLon+=padLon;
+    var W=640,lonAdj=(maxLon-minLon)*0.83,latSpan=(maxLat-minLat)||0.01;
+    var H=Math.max(300,Math.min(520,Math.round(W*latSpan/lonAdj)));
+    function X(lo){return ((lo-minLon)/(maxLon-minLon)*W).toFixed(1)}
+    function Y(la){return ((maxLat-la)/(maxLat-minLat)*H).toFixed(1)}
+    var svg='<svg class="mapa-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Mapa de clientes">';
+    svg+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="var(--input)"/>';
+    for(var gl=minLon;gl<=maxLon;gl+=0.01)svg+='<line x1="'+X(gl)+'" y1="0" x2="'+X(gl)+'" y2="'+H+'" stroke="var(--line)" stroke-width="1" opacity="0.55"/>';
+    for(var ga=minLat;ga<=maxLat;ga+=0.01)svg+='<line x1="0" y1="'+Y(ga)+'" x2="'+W+'" y2="'+Y(ga)+'" stroke="var(--line)" stroke-width="1" opacity="0.55"/>';
+    svg+='<text x="8" y="16" font-size="11" fill="var(--mut)">N ↑</text>';
+    svg+='<g><circle cx="'+X(ref.lon)+'" cy="'+Y(ref.lat)+'" r="7" fill="none" stroke="#38bdf8" stroke-width="2.5"/><text x="'+(Number(X(ref.lon))+11)+'" y="'+(Number(Y(ref.lat))+4)+'" font-size="12" fill="var(--txt)">'+esc(ref.nombre)+'</text></g>';
+    conGps.forEach(function(c){
+      var sel=c.id===mapaSelId;
+      if(sel)svg+='<circle cx="'+X(c.lon)+'" cy="'+Y(c.lat)+'" r="17" fill="none" stroke="'+colorEstadoMapa(c.estadoMapa)+'" stroke-width="2"/>';
+      svg+='<circle class="mapa-dot" cx="'+X(c.lon)+'" cy="'+Y(c.lat)+'" r="'+(sel?13:10)+'" fill="'+colorEstadoMapa(c.estadoMapa)+'" stroke="#fff" stroke-width="2" onclick="seleccionarMapaCliente(\''+c.id+'\')"><title>'+esc(c.nombre)+'</title></circle>';
+      if(sel)svg+='<text x="'+(Number(X(c.lon))+16)+'" y="'+(Number(Y(c.lat))+4)+'" font-size="13" font-weight="bold" fill="var(--txt)">'+esc(c.nombre)+'</text>';
+    });
+    svg+='</svg>';
+    h+='<div class="card" style="padding:10px">'+svg+'<div class="mapa-leyenda">';
+    var conteo={};conGps.forEach(function(c){var k=c.estadoMapa||'Sin estado MAPA';conteo[k]=(conteo[k]||0)+1});
+    Object.keys(conteo).forEach(function(k){h+='<span><i style="background:'+colorEstadoMapa(k==='Sin estado MAPA'?'':k)+'"></i>'+esc(k)+' ('+conteo[k]+')</span>'});
+    h+='</div></div>';
+    var selC=clientePorId(mapaSelId);
+    if(selC&&Number(selC.lat)){
+      var r=resumenCliente(selC);
+      h+='<div class="card"><div class="row"><h3 style="margin:0;flex:1">📍 '+esc(selC.nombre)+'</h3><span class="badge b-term">'+fmtDist(distKm(ref.lat,ref.lon,Number(selC.lat),Number(selC.lon)))+'</span></div><div class="meta">'
+        +(selC.tel?'📱 '+esc(selC.tel)+'<br>':'')
+        +(selC.direccion?'🚪 '+esc(selC.direccion)+'<br>':'')
+        +'🧭 '+esc(Number(selC.lat).toFixed(5))+', '+esc(Number(selC.lon).toFixed(5))
+        +(selC.estadoMapa?'<br>🗺️ Estado MAPA: '+esc(selC.estadoMapa):'')
+        +(selC.servicioMapa?'<br>🔧 '+esc(selC.servicioMapa):'')
+        +(r.debe>0?'<br>💰 Saldo por cobrar: '+fmt(r.debe):'')
+        +'</div><div class="row" style="margin-top:8px">'
+        +(selC.tel&&telWa(selC.tel)?'<button class="sbtn" onclick="escribirWA(\''+esc(selC.tel)+'\')">💬 WhatsApp</button>':'')
+        +'<button class="sbtn" onclick="abrirComoLlegar(\''+selC.id+'\')">🧭 Cómo llegar</button>'
+        +'<button class="sbtn" onclick="verFichaDesdeMapa(\''+selC.id+'\')">👤 Ver ficha</button>'
+        +'<button class="btn ghost" onclick="mapaRef={lat:Number(\''+selC.lat+'\'),lon:Number(\''+selC.lon+'\'),nombre:\''+esc(selC.nombre).replace(/'/g,'')+'\'};renderMapa()">📍 Medir desde acá</button>'
+        +'</div></div>';
+    }
+    h+='<h4 style="margin:14px 0 6px">Cercanos a '+esc(ref.nombre)+'</h4>';
+    conGps.forEach(function(c){
+      h+='<div class="listrow" onclick="seleccionarMapaCliente(\''+c.id+'\')" style="cursor:pointer"><div class="grow"><div class="t"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+colorEstadoMapa(c.estadoMapa)+';margin-right:6px"></span>'+esc(c.nombre)+' <small class="mut">· '+fmtDist(c._dist)+'</small></div><div class="m">'+esc(c.direccion||'sin dirección')+(c.tel?' · '+esc(c.tel):'')+'</div></div><button class="sbtn" onclick="event.stopPropagation();abrirComoLlegar(\''+c.id+'\')">🧭</button></div>';
+    });
+  }
+  if(sinGps.length){
+    h+='<h4 style="margin:14px 0 6px">Sin GPS ('+sinGps.length+')</h4>';
+    sinGps.forEach(function(c){
+      h+='<div class="listrow"><div class="grow"><div class="t">👤 '+esc(c.nombre)+'</div><div class="m">'+esc(c.direccion||'sin dirección')+'</div></div><button class="sbtn" onclick="verFichaDesdeMapa(\''+c.id+'\')">Ficha</button></div>';
+    });
+  }
+  el.innerHTML=h;
 }
 /* ---------- Planilla para Gemini (copia nueva, sin pisar la histórica) ---------- */
 function csvCell(v){
@@ -3221,6 +3472,82 @@ function exportarParaGemini(){
     toast('📥 Copia para Gemini descargada (CSV multi-pestaña)');
   }catch(e){toast('No se pudo generar la copia: '+(e&&e.message?e.message:e))}
 }
+/* ---------- Export a Obsidian: ida y vuelta (app -> vault .md) ---------- */
+function slugArchivoObs(s){
+  return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+}
+function estadoVaultTrabajo(e){
+  var m={'Cobrado':'terminado','Terminado':'terminado','En obra':'en curso','Presupuestado':'presupuesto','Enviado':'presupuesto','Aprobado':'presupuesto','Nuevo':'pendiente','Rechazado':'no vigente'};
+  return m[e]||String(e||'pendiente').toLowerCase();
+}
+function exportarObsidian(){
+  try{
+    derivarClientesAutomaticos();
+    var hoy=hoyISO(),partes=[],nCli=0,nTrab=0;
+    partes.push('# Export Darío Electricista -> Obsidian '+hoy);
+    partes.push('# Cada archivo va entre <<<ARCHIVO: ruta>>> y <<<FIN>>>. Importarlo al vault con cl0udly.');
+    (DB.clientes||[]).filter(function(c){return !c.demo&&c.nombre}).forEach(function(c){
+      nCli++;
+      var rel='<<<ARCHIVO: Clientes/'+slugArchivoObs(c.nombre)+'.md>>>';
+      var b=[rel,'---','tipo: cliente','nombre: "'+String(c.nombre).replace(/"/g,"'")+'"','telefono: "'+(c.tel||'')+'"','direccion: "'+String(c.direccion||'').replace(/"/g,"'")+'"'];
+      if(Number(c.lat)&&Number(c.lon)){b.push('latitud: '+Number(c.lat));b.push('longitud: '+Number(c.lon))}
+      b.push('zona: "'+String(c.zona||'').replace(/"/g,"'")+'"','categoria: "'+(c.categoria||'')+'"','conexion: "'+(c.conexion||'')+'"','estado_instalacion: "'+(c.estadoInstalacion||'')+'"','actualizado_app: '+hoy,'---','','# 👤 '+c.nombre,'');
+      if(c.tel)b.push('- **Teléfono:** '+c.tel);
+      if(c.direccion)b.push('- **Dirección:** '+c.direccion);
+      if(Number(c.lat)&&Number(c.lon))b.push('- **GPS:** '+Number(c.lat).toFixed(6)+', '+Number(c.lon).toFixed(6)+' — https://www.google.com/maps?q='+c.lat+','+c.lon);
+      if(c.estadoMapa)b.push('- **Estado MAPA:** '+c.estadoMapa);
+      if(c.servicioMapa)b.push('- **Servicio MAPA:** '+c.servicioMapa);
+      if(c.referidoPor)b.push('- **Referido por:** '+c.referidoPor);
+      var r=resumenCliente(c);
+      b.push('','## 🔧 Trabajos en la app ('+r.trabajos.length+')');
+      r.trabajos.forEach(function(t){b.push('- '+(t.fecha||'sin fecha')+' — '+t.titulo+' ('+(t.estado||'')+')')});
+      if(c.notas){b.push('','## 📝 Notas (app)','',String(c.notas))}
+      b.push('<<<FIN>>>','');
+      partes.push(b.join('\n'));
+    });
+    (DB.trabajos||[]).filter(function(t){return !t.demo&&t.titulo}).forEach(function(t){
+      nTrab++;
+      var pres=(DB.presupuestos||[]).filter(function(p){return p.trabajoId===t.id});
+      var mano=0,total=0,saldo=0;
+      pres.forEach(function(p){mano+=Number(p.mano)||0;total+=totalPresu(p);saldo+=saldoPresu(p)});
+      var pagado=(total>0&&saldo===0)?'true':'false';
+      var cliNom=t.cliente||'';
+      var rel='<<<ARCHIVO: Trabajos/Trabajo '+slugArchivoObs(cliNom||t.titulo)+' '+(t.fecha||hoy)+'.md>>>';
+      var b=[rel,'---','tipo: trabajo','cliente: "'+String(cliNom).replace(/"/g,"'")+'"','telefono: "'+(t.tel||'')+'"','direccion: "'+String(t.direccion||'').replace(/"/g,"'")+'"','fecha: '+(t.fecha||hoy),'estado: '+estadoVaultTrabajo(t.estado),'mano_de_obra: '+mano,'pagado: '+pagado];
+      if(t.urgencia)b.push('prioridad: '+t.urgencia);
+      if(t.proyecto)b.push('proyecto: "'+String(t.proyecto).replace(/"/g,"'")+'"');
+      b.push('actualizado_app: '+hoy,'---','','# 🔧 '+t.titulo,'','- **Cliente:** '+cliNom+(t.tel?' · '+t.tel:'')+(t.direccion?' · '+t.direccion:''));
+      b.push('- **Estado app:** '+(t.estado||'')+' · **Fecha:** '+(t.fecha||'sin fecha')+(t.origen?' · Origen: '+t.origen:''));
+      if(t.nota){b.push('','## 📝 Descripción / notas','',String(t.nota))}
+      if(pres.length){
+        b.push('','## 📋 Presupuesto');
+        pres.forEach(function(p){
+          (p.items||[]).forEach(function(i){b.push('- '+i.desc+' x'+(i.cant||1)+' @ '+fmt(Number(i.precio)||0)+' = '+fmt((Number(i.cant)||0)*(Number(i.precio)||0)))});
+          if(Number(p.mano))b.push('- Mano de obra: '+fmt(p.mano));
+          b.push('- **Total presupuesto:** '+fmt(totalPresu(p))+' · **Saldo:** '+fmt(saldoPresu(p))+' · Estado: '+(p.estado||''));
+        });
+      }
+      var pags=[];
+      pres.forEach(function(p){(DB.pagos||[]).forEach(function(x){if(x.presupuestoId===p.id)pags.push(x)})});
+      if(pags.length){b.push('','## 💰 Pagos');pags.forEach(function(x){b.push('- '+(x.fecha||'')+' '+fmt(Number(x.monto)||0)+' ('+(x.metodo||'')+(x.nota?' · '+x.nota:''))+')'})}
+      b.push('<<<FIN>>>','');
+      partes.push(b.join('\n'));
+    });
+    var contenido=partes.join('\n');
+    var nombre='dario-obsidian-export-'+hoy+'.md';
+    if(window.AndroidBridge&&AndroidBridge.saveTextFile){
+      var rr=AndroidBridge.saveTextFile(nombre,contenido);
+      if(rr&&String(rr).indexOf('OK')===0){toast('📤 Obsidian: '+nCli+' clientes y '+nTrab+' trabajos en Descargas ('+nombre+'). Pedile a cl0udly: importá el export al vault');return}
+      toast('No se pudo guardar en Descargas: '+rr);return;
+    }
+    var blob=new Blob([contenido],{type:'text/markdown;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');a.href=url;a.download=nombre;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    toast('📤 Obsidian: '+nCli+' clientes y '+nTrab+' trabajos descargados ('+nombre+')');
+  }catch(e){toast('No se pudo exportar a Obsidian: '+(e&&e.message?e.message:e))}
+}
 function copiarPromptGemini(){
   var txt=[
     'Sos mi asistente de gestión como electricista en Argentina (plata en ARS).',
@@ -3235,11 +3562,270 @@ function copiarPromptGemini(){
   abrirModal('🤖 Prompt para la tarea de Gemini',txt,'');
   copiarTextoApp(txt,'Prompt de Gemini copiado ✓ Pegalo en tu tarea programada');
 }
+/* ---------- Fotos, respaldo, PDF, fusión, voz y avisos (v1.15) ---------- */
+var fotosTrabajoPendientes=[],fotosClientePendientes=[];
+function comprimirImagen(file,cb){
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){
+    try{
+      var max=900,w=img.width,h=img.height;
+      if(w>max||h>max){var sc=max/Math.max(w,h);w=Math.round(w*sc);h=Math.round(h*sc)}
+      var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      cb(cv.toDataURL('image/jpeg',0.72));
+    }catch(e){URL.revokeObjectURL(url);cb('')}
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);cb('')};
+  img.src=url;
+}
+function leerFotos(input,destino,previewId){
+  var files=input.files?Array.prototype.slice.call(input.files):[];
+  if(!files.length)return;
+  var cupo=8-destino.length;
+  if(cupo<=0){toast('Ya hay 8 fotos cargadas (límite por ficha)');input.value='';return}
+  files=files.slice(0,cupo);
+  if(files.length<input.files.length)toast('Se agregan las primeras '+files.length+' fotos (máx. 8 por ficha)');
+  var hechas=0;
+  files.forEach(function(f,i){
+    comprimirImagen(f,function(data){
+      if(data)destino.push({id:uid(),data:data,nombre:f.name||'foto',fecha:new Date().toISOString(),tam:data.length});
+      hechas++;
+      if(hechas>=files.length){
+        input.value='';
+        var pv=$(previewId);
+        if(pv)pv.innerHTML='📸 '+destino.length+' foto(s) listas — se guardan al tocar Guardar. <button class="sbtn" onclick="limpiarFotosPendientes(\''+previewId+'\')">Quitar</button>';
+        toast('📸 '+destino.length+' foto(s) listas');
+      }
+    });
+  });
+}
+function previewFotosTrabajo(input){leerFotos(input,fotosTrabajoPendientes,'n-fotos-preview')}
+function previewFotosCliente(input){leerFotos(input,fotosClientePendientes,'c-fotos-preview')}
+function limpiarFotosPendientes(previewId){
+  if(previewId==='n-fotos-preview')fotosTrabajoPendientes=[];
+  else fotosClientePendientes=[];
+  var pv=$(previewId);if(pv)pv.innerHTML='';
+}
+function galeriaFotosHTML(fotos,tipo,idPadre){
+  if(!Array.isArray(fotos)||!fotos.length)return '<div class="empty">Sin fotos todavía.</div>';
+  var hh='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">';
+  fotos.forEach(function(f){
+    hh+='<div><img src="'+f.data+'" alt="'+esc(f.nombre||'foto')+'" style="width:100%;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" onclick="verFotoGrande(\''+tipo+'\',\''+idPadre+'\',\''+f.id+'\')"><div class="row" style="margin-top:3px"><button class="sbtn" onclick="verFotoGrande(\''+tipo+'\',\''+idPadre+'\',\''+f.id+'\')">Ver</button><button class="sbtn" onclick="borrarFoto(\''+tipo+'\',\''+idPadre+'\',\''+f.id+'\')">🗑</button></div></div>';
+  });
+  return hh+'</div>';
+}
+function verFotoGrande(tipo,idPadre,idFoto){
+  var lista=[];
+  if(tipo==='trabajo'){var t=null;DB.trabajos.forEach(function(x){if(x.id===idPadre)t=x});lista=t?(t.fotos||[]):[]}
+  else{var c=clientePorId(idPadre);lista=c?(c.fotos||[]):[]}
+  var f=null;lista.forEach(function(x){if(x.id===idFoto)f=x});
+  if(!f)return;
+  var extra=$('modal-extra');
+  abrirModal('📸 '+(f.nombre||'Foto')+' · '+fechaEs(String(f.fecha||'').slice(0,10)),'','');
+  if(extra)extra.innerHTML='<img src="'+f.data+'" style="width:100%;border-radius:12px;border:1px solid var(--line)">';
+}
+function borrarFoto(tipo,idPadre,idFoto){
+  if(!confirm('¿Borrar esta foto?'))return;
+  if(tipo==='trabajo')DB.trabajos.forEach(function(t){if(t.id===idPadre)t.fotos=(t.fotos||[]).filter(function(f){return f.id!==idFoto})});
+  else{var c=clientePorId(idPadre);if(c)c.fotos=(c.fotos||[]).filter(function(f){return f.id!==idFoto})}
+  save();renderAll();
+}
+function htmlFotoEnTrabajo(t){
+  if(!t||!Array.isArray(t.fotos)||!t.fotos.length)return '';
+  return '<div style="margin-top:8px">'+galeriaFotosHTML(t.fotos,'trabajo',t.id)+'</div>';
+}
+/* Respaldo automático + aviso web/APK + sin señal */
+function esAppInstalada(){return !!(window.AndroidBridge&&AndroidBridge.saveTextFile)}
+function guardarRespaldoAutomatico(forzar){
+  try{
+    var ahora=Date.now();
+    var ultimo=DB.ultimoRespaldoAuto?Date.parse(DB.ultimoRespaldoAuto)||0:0;
+    if(!forzar&&ultimo&&(ahora-ultimo)<20*3600*1000)return null;
+    var payload=JSON.stringify(DB);
+    var nombre='respaldo-dario-'+hoyISO()+'.json.txt';
+    if(window.AndroidBridge&&AndroidBridge.saveTextFile){
+      var r=AndroidBridge.saveTextFile(nombre,payload);
+      if(r&&String(r).indexOf('OK')===0){
+        DB.ultimoRespaldoAuto=new Date().toISOString();
+        save();
+        return nombre;
+      }
+      return 'ERR';
+    }
+    try{localStorage.setItem('dario_respaldo_auto',payload)}catch(e){}
+    DB.ultimoRespaldoAuto=new Date().toISOString();
+    save();
+    return nombre;
+  }catch(e){return 'ERR'}
+}
+function actualizarBanner(){
+  var el=$('banner-aviso');if(!el)return;
+  var hh='';
+  var msgs=[];
+  if(!navigator.onLine)msgs.push('📴 Sin señal: todo se guarda en el teléfono. La sincronización con Google/planilla espera conexión.');
+  if(!esAppInstalada())msgs.push('🌐 Estás en la <b>versión web</b>: tus datos viven en este navegador (distintos de la app instalada). Abrí el APK ⚡ para tus datos reales.');
+  if(DB.ultimoRespaldoAuto){
+    var dias=Math.floor((Date.now()-(Date.parse(DB.ultimoRespaldoAuto)||0))/86400000);
+    if(dias>=7)msgs.push('💾 Hace '+dias+' días que no hay respaldo automático nuevo. En Ajustes podés exportar el respaldo manual.');
+  }
+  if(msgs.length)hh='<div class="banner">'+msgs.join('<br>')+'</div>';
+  el.innerHTML=hh;
+}
+/* PDF presupuesto / recibo */
+function imprimirDocumentoHTML(titulo,cuerpoHTML){
+  var w=window.open('','_blank');
+  if(!w){toast('El navegador bloqueó la ventana: permití ventanas emergentes');return}
+  var doc='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><style>body{font-family:Arial,sans-serif;color:#111;margin:28px;max-width:760px}h1{font-size:22px;margin:0 0 4px}.mut{color:#666;font-size:13px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:14px}td.r,th.r{text-align:right}.total{font-size:19px;font-weight:bold;text-align:right;margin-top:10px}.box{border:1px solid #ddd;border-radius:8px;padding:12px;margin-top:14px;font-size:14px}</style></head><body>'
+    +cuerpoHTML
+    +'<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>';
+  w.document.open();w.document.write(doc);w.document.close();
+}
+function imprimirPresupuestoPDF(id){
+  var p=null;DB.presupuestos.forEach(function(x){if(x.id===id)p=x});if(!p)return;
+  var filas='';
+  (p.items||[]).forEach(function(it){filas+='<tr><td>'+esc(it.desc)+'</td><td class="r">'+esc(it.cant)+'</td><td class="r">'+fmt(it.precio)+'</td><td class="r">'+fmt((Number(it.cant)||0)*(Number(it.precio)||0))+'</td></tr>'});
+  if(Number(p.mano)>0)filas+='<tr><td>Mano de obra</td><td class="r">1</td><td class="r">'+fmt(p.mano)+'</td><td class="r">'+fmt(p.mano)+'</td></tr>';
+  var h='<h1>⚡ PRESUPUESTO — '+esc(nombreNegocio())+'</h1>'
+    +'<div class="mut">Cliente: '+esc(p.cliente)+(p.tel?' · Tel: '+esc(p.tel):'')+'<br>Fecha: '+fechaEs(p.fecha)+' · Válido por '+(p.validez||15)+' días</div>'
+    +'<table><tr><th>Ítem</th><th class="r">Cant.</th><th class="r">Precio</th><th class="r">Subtotal</th></tr>'+filas+'</table>'
+    +'<div class="total">TOTAL: '+fmt(totalPresu(p))+'</div>'
+    +'<div class="box">Saldo pendiente: '+fmt(saldoPresu(p))+' · Pagado: '+fmt(pagadoPresu(p))+'<br>Gracias por confiar. Cualquier duda, escribime por WhatsApp. — '+esc(nombreNegocio())+'</div>';
+  imprimirDocumentoHTML('Presupuesto — '+p.cliente,h);
+}
+function imprimirReciboPDF(pagoId){
+  var x=null;DB.pagos.forEach(function(pp){if(pp.id===pagoId)x=pp});if(!x)return;
+  var p=null;DB.presupuestos.forEach(function(pp){if(pp.id===x.presupuestoId)p=pp});
+  var h='<h1>⚡ RECIBO — '+esc(nombreNegocio())+'</h1>'
+    +'<div class="mut">Fecha: '+fechaEs(x.fecha)+'<br>Cliente: '+esc(p?p.cliente:'')+'</div>'
+    +'<div class="box">Recibido: <b>'+fmt(x.monto)+'</b> ('+esc(x.metodo||'Pago')+')'
+    +(x.nota?'<br>Nota: '+esc(x.nota):'')
+    +'<br>Presupuesto total: '+fmt(p?totalPresu(p):0)+' · Saldo restante: '+fmt(p?saldoPresu(p):0)+'</div>'
+    +'<div class="mut" style="margin-top:18px">Gracias por confiar. — '+esc(nombreNegocio())+'</div>';
+  imprimirDocumentoHTML('Recibo — '+(p?p.cliente:''),h);
+}
+/* Estadísticas Cobros */
+function renderStatsCobros(){
+  var hoy=new Date(),meses=[];
+  for(var i=5;i>=0;i--){
+    var d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1);
+    meses.push({y:d.getFullYear(),m:d.getMonth(),cobrado:0,presupuestado:0});
+  }
+  DB.pagos.forEach(function(x){
+    var f=String(x.fecha||'').split('-');
+    meses.forEach(function(mm){if(mm.y===parseInt(f[0],10)&&mm.m===(parseInt(f[1],10)-1))mm.cobrado+=Number(x.monto)||0});
+  });
+  DB.presupuestos.forEach(function(p){
+    if(p.estado==='Rechazado')return;
+    var f=String(p.fecha||'').split('-');
+    meses.forEach(function(mm){if(mm.y===parseInt(f[0],10)&&mm.m===(parseInt(f[1],10)-1))mm.presupuestado+=totalPresu(p)});
+  });
+  var max=1;
+  meses.forEach(function(mm){max=Math.max(max,mm.cobrado,mm.presupuestado)});
+  var nombresMes=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  var hh='<div style="display:flex;gap:6px;align-items:flex-end;height:92px">';
+  meses.forEach(function(mm){
+    var hc=Math.round(mm.cobrado*78/max),hp=Math.round(mm.presupuestado*78/max);
+    hh+='<div style="flex:1;text-align:center"><div style="display:flex;gap:2px;justify-content:center;align-items:flex-end;height:82px">'
+      +'<div title="Cobrado '+fmt(mm.cobrado)+'" style="width:12px;background:var(--grn);height:'+Math.max(2,hc)+'px;border-radius:3px 3px 0 0"></div>'
+      +'<div title="Presupuestado '+fmt(mm.presupuestado)+'" style="width:12px;background:var(--acc);height:'+Math.max(2,hp)+'px;border-radius:3px 3px 0 0"></div>'
+      +'</div><div class="mut" style="font-size:11px">'+nombresMes[mm.m]+'</div></div>';
+  });
+  hh+='</div><div class="mut" style="margin-top:4px">🟢 cobrado · 🟡 presupuestado. Tocado/largo: cada barra muestra el monto.</div>';
+  var el=$('stats-mes');if(el)el.innerHTML=hh;
+  var ini=new Date();ini.setHours(0,0,0,0);ini.setDate(ini.getDate()-((ini.getDay()+6)%7));
+  var fin=ini.getTime()+7*86400000;
+  var hs=0;
+  DB.trabajos.forEach(function(t){
+    var base=(t.fecha&&t.hora)?msDesdeISO(t.fecha,t.hora):0;
+    if(base>=ini.getTime()&&base<fin)hs+=trabajoTiempoMs(t);
+  });
+  var puso=0;
+  DB.pagos.forEach(function(x){var ms=msDesdeISO(x.fecha||'', '00:00');if(ms>=ini.getTime()&&ms<fin)puso+=Number(x.monto)||0});
+  var el2=$('stats-semana');
+  if(el2)el2.innerHTML='📅 Esta semana: <b>'+fmt(puso)+'</b> cobrado · <b>'+fmtDurMs(hs)+'</b> de horas registradas.';
+}
+/* Fusionar clientes */
+function fusionarClienteCon(idDestino){
+  var origenId=clienteEditId;
+  if(!origenId){toast('Primero tocá Editar en el cliente que sobra');return}
+  if(origenId===idDestino)return;
+  var dest=clientePorId(idDestino),orig=clientePorId(origenId);
+  if(!dest||!orig)return;
+  if(!confirm('¿Fusionar “'+orig.nombre+'” dentro de “'+dest.nombre+'”?\n\nLos trabajos, presupuestos y pagos de ambos quedan bajo “'+dest.nombre+'”. La ficha duplicada se borra.'))return;
+  DB.trabajos.forEach(function(t){if(t.clienteId===orig.id){t.clienteId=dest.id;t.cliente=dest.nombre;if(dest.tel&&!t.tel)t.tel=dest.tel}});
+  DB.presupuestos.forEach(function(p){if(p.clienteId===orig.id){p.clienteId=dest.id;p.cliente=dest.nombre;if(dest.tel&&!p.tel)p.tel=dest.tel}});
+  ['direccion','zona','categoria','conexion','estadoInstalacion','referidoPor','notas'].forEach(function(k){if(!dest[k]&&orig[k])dest[k]=orig[k]});
+  if(orig.fotos&&orig.fotos.length)dest.fotos=(dest.fotos||[]).concat(orig.fotos).slice(0,8);
+  dest.updatedAt=Date.now();
+  DB.clientes=DB.clientes.filter(function(c){return c.id!==orig.id});
+  resetClienteForm();
+  if(clienteAbiertoId===orig.id)clienteAbiertoId=dest.id;
+  save();renderAll();
+  toast('👥 Clientes fusionados bajo “'+dest.nombre+'” ✓');
+  clienteAbiertoId=dest.id;renderClientes();
+}
+function htmlFusionarCliente(){
+  if(!clienteEditId)return '';
+  var otros=(DB.clientes||[]).filter(function(c){return c.id!==clienteEditId});
+  if(!otros.length)return '';
+  var h='<div class="card"><h4 style="margin:0 0 8px">👥 Fusionar con otro cliente</h4><div class="meta" style="margin-bottom:8px">Este cliente se va a unir a la ficha que elijas (y esta ficha se borra).</div>';
+  otros.slice(0,8).forEach(function(c){h+='<div class="row" style="margin-bottom:6px"><div style="flex:1"><b>'+esc(c.nombre)+'</b> <span class="mut">'+esc(c.tel||'')+'</span></div><button class="btn ghost" onclick="fusionarClienteCon(\''+c.id+'\')">Fusionar acá</button></div>'});
+  return h+'</div>';
+}
+/* Mantenimiento / visitas en ficha */
+function proximaVisitaCliente(c){
+  var r=resumenCliente(c);
+  var ultima='';
+  r.trabajos.forEach(function(t){if(!ultima||t.fecha>ultima)ultima=t.fecha});
+  var proxM=ultima?isoMasDias(ultima,365):'';
+  var frecM=c.mesesMantenimiento?isoMasDias(c.fechaAlta||ultima||hoyISO(),Number(c.mesesMantenimiento)*30):'';
+  return {ultima:ultima,proxMantenimiento:proxM,frecuente:frecM};
+}
+function crearTareaMantenimientoCliente(cliId){
+  var c=clientePorId(cliId);if(!c)return;
+  var pv=proximaVisitaCliente(c);
+  var fecha=pv.frecuente||pv.proxMantenimiento||isoMasDias(hoyISO(),30);
+  var txt='Revisar instalación de '+c.nombre;
+  var existe=false;
+  DB.tareas.forEach(function(t){if(t.texto===txt&&!t.hecha)existe=true});
+  if(existe){toast('Ya existe esa tarea de mantenimiento abierta');return}
+  nuevaTareaDesde({texto:txt,fecha:fecha,hora:'09:00',remindAt:msDesdeISO(fecha,'09:00'),estMin:60,contextos:['obra'],tags:['mantenimiento'],proyecto:'',estadoGTD:'next'});
+  save();renderAll();
+  toast('✓ Mantenimiento creado para '+fechaEs(fecha));
+}
+/* Voz en obra */
+var vozRecon=null,escuchandoVoz=false;
+function dictarTarea(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('El dictado por voz no está disponible en este navegador/teléfono');return}
+  try{
+    if(escuchandoVoz&&vozRecon){vozRecon.stop();return}
+    vozRecon=new SR();
+    vozRecon.lang='es-AR';vozRecon.interimResults=false;vozRecon.maxAlternatives=1;
+    vozRecon.onresult=function(ev){
+      var txt=ev.results[0][0].transcript;
+      var inp=$('tarea-rapida');
+      if(inp){inp.value=(inp.value?inp.value+' ':'')+txt;inp.focus()}
+      toast('🎤 Escuché: '+txt);
+    };
+    vozRecon.onend=function(){escuchandoVoz=false;renderHoyVozBtn()};
+    vozRecon.onerror=function(){escuchandoVoz=false;renderHoyVozBtn();toast('🎤 No pude escuchar (micrófono o permiso)')};
+    vozRecon.start();escuchandoVoz=true;renderHoyVozBtn();
+    toast('🎤 Escuchando… decí la tarea (ej.: comprar cable mañana 9:30)');
+  }catch(e){toast('No se pudo iniciar el micrófono')}
+}
+function renderHoyVozBtn(){
+  var b=$('btn-dictar');
+  if(b){b.textContent=escuchandoVoz?'⏹ Detener':'🎤 Dictar';b.classList.toggle('danger',escuchandoVoz)}
+}
 /* ---------- Arranque ---------- */
 function renderAll(){
   aplicarPersonalizacion();
+  actualizarBanner();
+  derivarClientesAutomaticos();
   renderDemo();renderHoy();renderRevision();renderCal();renderDia();renderTareas();
-  renderTrabajos();renderClientes();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();
+  renderTrabajos();renderClientes();renderSelectTrabajos();renderPresupuestos();renderCobros();renderMateriales();renderCatalogo();renderNotas();renderGCal();renderAjustes();renderPlantillasAjustes();updateCronos();if(typeof renderMapa==='function')renderMapa();
 }
 (function init(){
   load();
@@ -3272,6 +3858,12 @@ function renderAll(){
   if(DB.tarifaHora)$('p-tarifa').value=DB.tarifaHora;
   aplicarCatalogoGuardado();
   renderAll();calcPre();updateCronos();
+  setTimeout(function(){var r=guardarRespaldoAutomatico(false);if(r)actualizarBanner()},900);
+  window.addEventListener('online',actualizarBanner);
+  window.addEventListener('offline',actualizarBanner);
+  setTimeout(function(){var r=guardarRespaldoAutomatico(false);if(r)actualizarBanner()},900);
+  window.addEventListener('online',actualizarBanner);
+  window.addEventListener('offline',actualizarBanner);
   if(DB.pantallaInicial&&$('view-'+DB.pantallaInicial))go(DB.pantallaInicial);
   if(window.matchMedia){
     var mqLS=window.matchMedia('(prefers-color-scheme: light)');
